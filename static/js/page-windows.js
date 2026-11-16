@@ -157,6 +157,7 @@
     unlockIf(w);
     w.el.remove();
     if (w.dockEl) w.dockEl.remove();
+    syncDock();
     wins.splice(wins.indexOf(w), 1);
     const front = topWindow();
     if (front) focus(front);
@@ -183,7 +184,7 @@
     b.querySelector('.pw-dock-close').addEventListener('click', () => close(w));
     dock.appendChild(b);
     w.dockEl = b;
-    document.body.classList.add('has-pw-dock');
+    syncDock();
     const front = topWindow();
     if (front) focus(front);
     save();
@@ -194,10 +195,15 @@
       w.min = false;
       w.el.classList.remove('is-min');
       if (w.dockEl) { w.dockEl.remove(); w.dockEl = null; }
-      if (!dock.children.length) document.body.classList.remove('has-pw-dock');
+      syncDock();
     }
     focus(w);
     save();
+  }
+
+  // 画面下のストックが空かどうかを body の印に反映（スマホでウィンドウの下端をストック分あける）
+  function syncDock() {
+    document.body.classList.toggle('has-pw-dock', dock.children.length > 0);
   }
 
   function minimizeAll() {
