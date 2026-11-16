@@ -1,6 +1,8 @@
 // oneko.js: https://github.com/adryd325/oneko.js
 
 (function oneko() {
+  // 猫の画像は <script data-cat="..."> で指定（指定がなければ白猫）
+  const nekoFile = (document.currentScript && document.currentScript.dataset.cat) || "/img/oneko.gif";
   const nekoEl = document.createElement("div");
   // Hardcoded for privacy reasons.
   const nekoSites = [
@@ -110,7 +112,7 @@
     nekoEl.style.height = "32px";
     nekoEl.style.position = "fixed";
     nekoEl.style.pointerEvents = "none";
-    nekoEl.style.backgroundImage = "url('/img/oneko.gif')";
+    nekoEl.style.backgroundImage = `url('${nekoFile}')`;
     nekoEl.style.imageRendering = "pixelated";
     nekoEl.style.left = `${nekoPosX - 16}px`;
     nekoEl.style.top = `${nekoPosY - 16}px`;
