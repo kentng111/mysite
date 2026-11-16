@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hugo",
+      "runtimeExecutable": "hugo",
+      "runtimeArgs": ["server", "--disableFastRender", "--buildDrafts", "--poll", "700ms"],
+      "port": 1313
+    },
+    {
+      "name": "hugo-alt",
+      "runtimeExecutable": "hugo",
+      "runtimeArgs": ["server", "--disableFastRender", "--buildDrafts", "--poll", "700ms", "--port", "1319"],
+      "port": 1319,
+      "autoPort": false
+    }
+  ]
+}
