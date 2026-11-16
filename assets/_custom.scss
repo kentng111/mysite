@@ -1,3 +1,29 @@
+//nnn 0. 文字サイズの基準（5段階）
+// サイズを変えるときはここだけを直す。各所は var(--fs-〇) で参照している。
+//   xs 11px : 言語ボタン・index・年・タグ・フッター・ウィンドウ名など補足の文字
+//   s  13px : 絞り込み・表示切替などの操作、ページ上部のタグ・年
+//   m  16px : 本文・一覧の説明文
+//   l  18px : content ビューのタイトル
+//   xl 32px : 404 ページの見出し
+:root {
+  --fs-xs: .6875rem;
+  --fs-s:  .8125rem;
+  --fs-m:  1rem;
+  --fs-l:  1.125rem;
+  --fs-xl: 2rem;
+}
+
+// ページ本文：日本語が詰まって見えないよう、行間と字間を少し広げる
+.markdown :is(p, li, blockquote, dd, td) {
+  line-height: 1.8;
+  letter-spacing: .02em;
+}
+
+// 一覧（icons ビュー）のタイトル：カードの大きさ（列数）に合わせて 13〜18px で変わる
+.view--icons .title {
+  font-size: clamp(var(--fs-s), calc(1.203rem - var(--col-count, 6) * .039rem), var(--fs-l));
+}
+
 //nnn 1. サイト全体・共通レイアウト
 
 //nnn 1.1 メニュー・TOCの無効化
@@ -111,7 +137,7 @@ html[class~="dark"] .book-header {
 
 /* タイトルがない（空の）場合でも高さを維持、あるいは微調整 */
 .header-page-title {
-  font-size: .9rem;
+  font-size: var(--fs-s);
   font-weight: 600;
   color: var(--page-title-color, inherit);
   line-height: 0.5;//ロゴとのギャップ調整
@@ -345,7 +371,7 @@ html[class~="dark"] .book-header {
 /* 1. ボタンの基本スタイル（全グループ共通・四角） */
 .and-filter-group button {
     display: inline-block;   /* 横並びにする設定 */
-  font-size: 0.75rem;
+  font-size: var(--fs-s);
   font-weight: normal;
   color: #666;
   border: 1px solid #ddd;
@@ -640,7 +666,7 @@ html[class~="dark"] .book-header {
   border: none;
   background: transparent;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--fs-s);
   color: inherit;
   transition: opacity 0.2s ease, text-decoration 0.2s ease; // text-decorationもアニメーション対象に
   text-align: center;
@@ -844,7 +870,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
     align-items: center;// 縦中央揃え
     justify-content: left;// 左寄せ
     color: #666; 
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
 }
 
 // --- detailsビューでcolor非表示時のホバー設定 ---
@@ -882,7 +908,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
   margin-top: 0rem; 
   margin-bottom: 0rem;
   border-bottom: 0px solid #ddd;
-  font-size: 0.85rem; 
+  font-size: var(--fs-s); 
   color: #666;
   justify-content: left;// 左寄せ
 
@@ -952,7 +978,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
   display: none; // デフォルト（iconsビュー等）では非表示
   width: 100%;
   padding: 4px 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-s);
   color: #666;
 
 }
@@ -1070,15 +1096,15 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
   .title {
     order: -1;
     flex: 0 0 100%;
-    font-size: 1.15rem;
+    font-size: var(--fs-l);
     margin-bottom: .1rem;
   }
   // 2行目の3要素は同じ行の高さで上下中央揃え
   .index-number,
   .meta,
   .card-tags { margin: 0; line-height: 1.4; display: flex; align-items: center; }
-  .index-number { font-size: .75rem; font-weight: bold; color: #999; }
-  .meta { font-size: .8rem; opacity: .6; }
+  .index-number { font-size: var(--fs-xs); font-weight: bold; color: #999; }
+  .meta { font-size: var(--fs-xs); opacity: .6; }
   .card-tags { flex-wrap: wrap; gap: 4px; }
   .tag-pill { line-height: 1.4; }
 
@@ -1087,7 +1113,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
     flex: 1 1 auto;
     min-height: 0;
     margin: .25rem 0 0;
-    font-size: 1rem;
+    font-size: var(--fs-m);
     line-height: 1.6;
     opacity: .85;
     display: block;
@@ -1113,14 +1139,14 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
   .view--content {
     --thumb-w: 110px;
     .card { gap: 1rem; padding: .5rem; }
-    .title { font-size: 1rem; }
+    .title { font-size: var(--fs-m); }
   }
 }
 
 
 //nnn 4.3 カード内テキスト表現 
 .title { font-weight: 600; line-height: 1.3; } // タイトル行間調整
-.meta { opacity: .8; font-size: .8rem; } // 年月フォントサイズ調整
+.meta { opacity: .8; font-size: var(--fs-xs); } // 年月フォントサイズ調整
 .excerpt {
   margin-top: .25rem;
   line-height: 1.5;
@@ -1136,7 +1162,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
 // 1. タグのデザイン共通定義（グローバル）
 .tag-pill {
   display: inline-block;   /* 横並びにする設定 */
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: normal;
   color: #666;
   border: 1px solid #ddd;
@@ -1203,7 +1229,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
   margin-bottom: 0.3rem;
   
   /* 個別ページ用のサイズ調整 */
-  font-size: 0.8rem; 
+  font-size: var(--fs-s); 
   
   /* ホバー設定 */
   &:hover {
@@ -1272,14 +1298,14 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
   &.show-year .meta {
     display: block;
     margin-top: 0.2rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     opacity: 0.6;
   }
 
   // 5.1Indexの制御 ---
   .index-number {
     display: none; // デフォルト非表示
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: bold;
     color: #999;
     margin-right: 0.4rem; // タイトルとの間隔
@@ -1301,7 +1327,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
 //nnn 5.2.1 フッター 
 .copyright {
   text-align: center;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: #777;
   margin-top: 0.5rem;
 } 
@@ -1315,7 +1341,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
 
 /* プライバシーポリシーのリンク単体の調整 */
 .book-footer a.footer-link {
-    font-size: 0.8rem;         /* 文字を小さく（控えめに） */
+    font-size: var(--fs-xs);         /* 文字を小さく（控えめに） */
     color: #888 !important;          /* 薄いグレー（目立たせない） */
     text-decoration: none;   /* 下線を消す */
 }
@@ -1340,7 +1366,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
 }
 
 .page-404__title {
-  font-size: 2rem;
+  font-size: var(--fs-xl);
   font-weight: 400;
   letter-spacing: .5em;
 }
@@ -1368,7 +1394,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
 
   .lang-btn {
     display: inline-block;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     color: #666;
     border: 1px solid #ddd;
     background-color: #f9f9f9;
@@ -1393,8 +1419,8 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
     right: 10px;
     gap: 2px;
     .lang-btn {
-      font-size: 8.5px;
-      line-height: 12px;
+      font-size: 11px;
+      line-height: 14px;
       padding: 0 5px;
       letter-spacing: .02em;
     }
@@ -1427,7 +1453,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
 .no-results {
   margin: 2rem 0;
   text-align: center;
-  font-size: .9rem;
+  font-size: var(--fs-s);
   color: #999;
 }
 
@@ -1458,7 +1484,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
   gap: 6px;
   max-width: calc(100vw - 20px);
   padding: 4px 6px 4px 10px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   color: #555;
   background: rgba(255, 255, 255, .92);
@@ -1468,7 +1494,7 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
   backdrop-filter: blur(6px);
   a { color: #555; text-decoration: underline; }
   button {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     line-height: 1.4;
     padding: 1px 9px;
     border: 1px solid #ccc;
@@ -1489,9 +1515,258 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
 .dev-warning {
   margin: .5rem 0 1rem;
   padding: .4rem .75rem;
-  font-size: .8rem;
+  font-size: var(--fs-s);
   color: #8a5300;
   background: #fff4dc;
   border: 1px solid #f0c36d;
   border-radius: 4px;
+}
+
+//nnn 9. ウィンドウ表示（一覧からページをウィンドウで開く／static/js/page-windows.js）
+
+//nnn 9.1 ウィンドウの中（iframe）で表示されるページ：ヘッダー・フッター等を隠す
+html.is-embedded {
+  .book-header,
+  .book-footer,
+  #oneko,
+  .cookie-banner { display: none !important; }
+  .book-page { padding-top: 20px !important; }
+  overscroll-behavior: contain;   // 中身を端までスクロールしても、後ろの一覧は動かさない
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, .35) transparent;
+}
+
+//nnn 9.2 ウィンドウ
+.pw-layer {
+  position: fixed;
+  top: var(--header-h);   // 実際の位置は JS がヘッダーの下端に合わせる
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;           // ヘッダー（1000）より下
+  // overflow: hidden は付けない（Chrome でウィンドウ内のスクロールが効かなくなるため）
+  pointer-events: none;
+}
+// マウスがウィンドウの上にある間、後ろの一覧をスクロールさせない（スクロールバーの幅は保つ）
+html.pw-lock { overflow: hidden; scrollbar-gutter: stable; }
+
+.pw-layer.is-dragging,
+.pw-layer.is-dragging * { user-select: none; }
+.pw-layer.is-dragging iframe { pointer-events: none; }
+
+.pw-win {
+  --pw-bg: #fff;
+  --pw-line: rgba(0, 0, 0, .07);
+  --pw-text: #333;
+  --pw-mute: #a0a0a0;
+  --pw-hover: rgba(0, 0, 0, .05);
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: var(--pw-bg);
+  border-radius: 12px;
+  overflow: hidden;
+  min-width: 280px;
+  min-height: 200px;
+  box-shadow:
+    0 0 0 1px var(--pw-line),
+    0 30px 70px -20px rgba(0, 0, 0, .22),
+    0 10px 24px -12px rgba(0, 0, 0, .10);
+  transition: box-shadow .2s ease;
+  animation: pw-open .22s cubic-bezier(.2, .8, .2, 1);
+  &.is-min { display: none; }
+  &.is-max {
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0;
+    .pw-resize { display: none; }
+  }
+  &:not(.is-front) {
+    box-shadow:
+      0 0 0 1px var(--pw-line),
+      0 16px 40px -20px rgba(0, 0, 0, .14);
+  }
+}
+@keyframes pw-open {
+  from { opacity: 0; transform: scale(.985) translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.pw-bar {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 38px;
+  padding: 0 8px;
+  background: var(--pw-bg);
+  border-bottom: 1px solid var(--pw-line);
+  cursor: default;
+  touch-action: none;
+  user-select: none;   // ダブルクリックで文字が選択されないように
+}
+.pw-title {
+  grid-column: 2;
+  max-width: 50vw;
+  // ヘッダーのページ名（.header-page-title）と同じ書体設定
+  font-size: var(--fs-s);
+  font-weight: 600;
+  color: var(--pw-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color .2s;
+}
+.pw-win:not(.is-front) .pw-title { color: var(--pw-mute); }
+
+.pw-btns {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  gap: 2px;
+}
+.pw-btns button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pw-mute);
+  cursor: pointer;
+  transition: color .15s, background-color .15s;
+  &:hover { color: var(--pw-text); background: var(--pw-hover); }
+  &:focus-visible { outline: 1px solid var(--pw-mute); outline-offset: -1px; }
+  svg { width: 11px; height: 11px; stroke: currentColor; stroke-width: 1.2; fill: none; }
+}
+
+.pw-body { flex: 1; min-height: 0; }
+.pw-frame { display: block; width: 100%; height: 100%; border: 0; background: var(--pw-bg); }
+
+// サイズ変更のつまみ（見た目は出さず、カーソルだけ変える）
+.pw-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+//nnn 9.3 しまったウィンドウ（画面下のサムネ）
+.pw-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 1600;
+  display: flex;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  overflow-x: auto;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .72);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, .06),
+    0 12px 32px -12px rgba(0, 0, 0, .18);
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+  &:empty { display: none; }
+}
+.pw-dock-item {
+  position: relative;
+  flex: none;
+  animation: pw-open .22s cubic-bezier(.2, .8, .2, 1);
+}
+.pw-dock-open {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 76px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #666;
+  font: inherit;
+  cursor: pointer;
+}
+.pw-dock-thumb {
+  display: block;
+  width: 100%;
+  height: 50px;
+  border-radius: 6px;
+  background: #eee center / cover no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);
+  transition: transform .18s cubic-bezier(.2, .8, .2, 1);
+}
+.pw-dock-open:hover .pw-dock-thumb { transform: translateY(-2px); }
+.pw-dock-title {
+  display: block;
+  font-size: var(--fs-xs);
+  letter-spacing: .04em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pw-dock-close {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #888;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .1), 0 1px 3px rgba(0, 0, 0, .12);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s, color .15s;
+  &:hover { color: #222; }
+  svg { width: 7px; height: 7px; stroke: currentColor; stroke-width: 1.5; fill: none; }
+}
+.pw-dock-item:hover .pw-dock-close,
+.pw-dock-close:focus-visible { opacity: 1; }
+@media (hover: none) { .pw-dock-close { opacity: 1; } }
+
+//nnn 9.4 スマホ：ウィンドウは画面いっぱい
+@media (max-width: 640px) {
+  .pw-win {
+    left: 8px !important;
+    top: 8px !important;
+    width: auto !important;
+    height: auto !important;
+    right: 8px;
+    bottom: 8px;
+  }
+  body.has-pw-dock .pw-win { bottom: 104px; }
+  .pw-title { max-width: 40vw; }
+  .pw-resize { display: none; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .pw-win {
+    --pw-bg: #1c1c1c;
+    --pw-line: rgba(255, 255, 255, .09);
+    --pw-text: #ddd;
+    --pw-mute: #777;
+    --pw-hover: rgba(255, 255, 255, .07);
+  }
+  .pw-dock { background: rgba(34, 34, 34, .72); box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 12px 32px -12px rgba(0, 0, 0, .5); }
+  .pw-dock-open { color: #999; }
+  .pw-dock-thumb { background-color: #333; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+  .pw-dock-close { background: #2a2a2a; color: #999; &:hover { color: #eee; } }
 }

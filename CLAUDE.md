@@ -23,7 +23,7 @@
 - `admin/` … Obsidian 用テンプレート（Templater）・管理表・手順書。サイトには出ない。
 - `layouts/` … テーマ上書き。一覧の3ビュー/絞り込み=`_default/list.html`、言語切替=`_partials/docs/header.html`、リンク変換=`_markup/render-link.html`、画像サイズ指定 `![説明|300]`=`_markup/render-image.html`
 - `assets/_custom.scss` … 見た目の調整はここ
-- `static/` … ロゴ（`img/snu_logo.svg`）・favicon・JS（mixitup, oneko）
+- `static/` … ロゴ（`img/snu_logo.svg`）・favicon・JS（mixitup, oneko, `page-windows.js`＝一覧からページをウィンドウで開く）
 - `scripts/` … `get-latest.bat`→`update.ps1`、`git-push.bat`→`publish.ps1`
 - `_archive/` … 使わなくなった素材の保管（サイトに出ない）
 - `.obsidian/` … 共有設定。`OA-file-hider` で技術系フォルダと CLAUDE.md を編集者から隠している

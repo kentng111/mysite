@@ -1,2 +1,4 @@
 {{- /* MixItUp（ローカル版）を読み込む */ -}}
 <script src="{{ "js/mixitup.min.js" | relURL }}" defer></script>
+{{- /* 一覧からウィンドウで開かれたとき（iframe の中）は、ヘッダー等を隠す印を付ける */}}
+<script>if (window.self !== window.top) document.documentElement.classList.add('is-embedded');</script>
