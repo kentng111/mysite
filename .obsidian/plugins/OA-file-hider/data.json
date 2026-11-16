@@ -10,6 +10,7 @@
     "static",
     "themes",
     "scripts",
-    "_archive"
+    "_archive",
+    "CLAUDE.md"
   ]
 }

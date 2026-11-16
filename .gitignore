@@ -10,3 +10,11 @@ temp_git_status.txt
 
 # zipから入れたHugo本体（各PCに置くだけで共有しない）
 /hugo.exe
+
+# Windows が自動で作るファイル・個人用ショートカット（共有しない）
+desktop.ini
+Thumbs.db
+*.lnk
+
+# Claude Code の個人設定（共有設定 .claude/settings.json は共有する）
+/.claude/settings.local.json
