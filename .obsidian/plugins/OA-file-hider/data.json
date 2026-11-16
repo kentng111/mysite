@@ -3,9 +3,8 @@
   "hiddenList": [
     "archetypes",
     "assets",
-    "data",
-    "i18n",
     "layouts",
+    "public",
     "resources",
     "static",
     "themes",

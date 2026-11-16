@@ -4,7 +4,17 @@
   "newFileLocation": "current",
   "showUnsupportedFiles": false,
   "attachmentFolderPath": "./",
-  "userIgnoreFilters": null,
+  "userIgnoreFilters": [
+    "public/",
+    "resources/",
+    "themes/",
+    "archetypes/",
+    "layouts/",
+    "static/",
+    "assets/",
+    "scripts/",
+    "_archive/"
+  ],
   "focusNewTab": false,
   "showLineNumber": true,
   "spellcheck": false,

@@ -34,10 +34,12 @@
     "admin/英語版を作成.md",
     "admin/画像を挿入.md",
     "admin/画像の並びをそろえる.md",
-    "admin/サムネイルを選ぶ.md"
+    "admin/サムネイルを選ぶ.md",
+    "admin/色を選ぶ.md",
+    "admin/プレビューを開く.md"
   ],
   "startup_templates": [
-    ""
+    "admin/プレビューを開く.md"
   ],
   "intellisense_render": 1
 }

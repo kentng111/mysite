@@ -54,5 +54,21 @@
       ],
       "key": "T"
     }
+  ],
+  "templater-obsidian:admin/色を選ぶ.md": [
+    {
+      "modifiers": [
+        "Alt"
+      ],
+      "key": "C"
+    }
+  ],
+  "templater-obsidian:admin/プレビューを開く.md": [
+    {
+      "modifiers": [
+        "Alt"
+      ],
+      "key": "P"
+    }
   ]
 }

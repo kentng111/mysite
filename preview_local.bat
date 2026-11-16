@@ -18,9 +18,20 @@ if errorlevel 1 if not exist "%~dp0hugo.exe" (
   exit /b 1
 )
 
+REM Already running? (port 1313 in use) -> just open the browser, do not start a second one
+netstat -ano | findstr /r /c:":1313 .*LISTENING" >nul 2>&1
+if not errorlevel 1 (
+  echo.
+  echo The preview is already running. Opening the browser...
+  echo To restart it, close the other black preview window first.
+  start "" "http://localhost:1313/"
+  timeout /t 5 >nul
+  exit /b 0
+)
+
 REM Open the browser when the server is ready (waits up to 2 minutes)
 start "" /min powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 120;$i++){try{$c=New-Object Net.Sockets.TcpClient;$c.Connect('127.0.0.1',1313);$c.Close();Start-Process 'http://localhost:1313/';break}catch{Start-Sleep -Seconds 1}}"
 
-hugo server --disableFastRender --buildDrafts --poll 700ms
+hugo server --port 1313 --disableFastRender --buildDrafts --poll 700ms
 
 pause

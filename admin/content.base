@@ -3,22 +3,64 @@ filters:
     - file.inFolder("content")
     - file.folder != "content"
 formulas:
-  folder: file.folder.split("/").slice(-1)[0]
-  lang: if(file.basename == "index.en", "EN", "JA")
-  status: if(draft == false, "公開", "非公開")
-  url: if(slug, "/" + if(file.basename == "index.en", "en/", "") + slug + "/", "⚠ slug未設定")
-  cover: if(thumbnail, "指定: " + thumbnail, if(file.embeds.toString().contains("cover_"), "cover_", if(file.embeds.length > 0, "本文1枚目", "—")))
+  open: 'file.asLink("開く")'
+  folder: 'file.folder.split("/").slice(-1)[0]'
+  lang: 'if(file.basename == "index.en", "EN", "JA")'
+  ja: 'file(file.folder + "/index.md")'
+  en: 'file(file.folder + "/index.en.md")'
+  title_en: 'if(formula.en.properties.title, formula.en.properties.title, "（英語版なし）")'
+  status: >-
+    if(draft == false,
+    html("<span style='padding:2px 10px;border-radius:10px;background:#2e9e5b;color:#fff;font-weight:600'>公開</span>"),
+    html("<span style='padding:2px 10px;border-radius:10px;background:#9994;'>非公開</span>"))
+  swatch: >-
+    html("<span style='display:inline-block;width:3em;height:1.6em;vertical-align:middle;border-radius:5px;border:1px solid #8886;background:" + escapeHTML(if(color, color.toString(), "transparent")) + "'></span>")
+  url: 'if(slug, "/" + if(file.basename == "index.en", "en/", "") + slug + "/", "⚠ slug未設定")'
+  preview: 'if(slug, link("http://localhost:1313" + formula.url, "プレビュー"), "")'
+  site: 'if(slug && draft == false, link("https://snu-o.com" + formula.url, "公開ページ"), "")'
+  thumb_name: 'formula.ja.properties.thumbnail'
+  thumb: >-
+    if(formula.thumb_name,
+    image(file(file.folder + "/" + formula.thumb_name)),
+    if(formula.ja.embeds.length > 0, image(formula.ja.embeds[0].asFile()), "（画像なし）"))
+  images: 'file.embeds.map(image(value.asFile()))'
+  image_count: 'file.embeds.length'
+  cover: 'if(formula.thumb_name, "指定: " + formula.thumb_name, if(file.embeds.length > 0, "本文1枚目", "—"))'
 properties:
+  formula.open:
+    displayName: ページ
   formula.folder:
     displayName: フォルダ
   formula.lang:
     displayName: 言語
+  formula.title_en:
+    displayName: 英語タイトル
   formula.status:
     displayName: 状態
+  formula.swatch:
+    displayName: 色
   formula.url:
     displayName: URL
+  formula.preview:
+    displayName: プレビュー
+  formula.site:
+    displayName: 公開ページ
+  formula.thumb:
+    displayName: サムネイル
+  formula.images:
+    displayName: 本文の画像
+  formula.image_count:
+    displayName: 画像数
   formula.cover:
-    displayName: サムネ
+    displayName: サムネ指定
+  note.title:
+    displayName: タイトル
+  note.slug:
+    displayName: URL名（slug）
+  note.draft:
+    displayName: 非公開にする
+  note.color:
+    displayName: 色コード
 views:
   - type: table
     name: ページ一覧
@@ -30,14 +72,53 @@ views:
       direction: ASC
     order:
       - formula.lang
-      - formula.status
+      - formula.open
       - title
+      - formula.swatch
+      - color
+      - draft
+      - formula.status
+      - slug
       - formula.url
-      - formula.cover
+      - formula.preview
+      - formula.site
+      - formula.thumb
+      - formula.images
       - index
       - year
       - tags
-      - color
+    sort:
+      - property: formula.lang
+        direction: DESC
+    rowHeight: tall
+    columnSize:
+      formula.lang: 50
+      formula.open: 60
+      note.title: 200
+      formula.swatch: 70
+      note.color: 95
+      note.draft: 60
+      formula.status: 80
+      note.slug: 150
+      formula.url: 170
+      formula.thumb: 90
+      formula.images: 320
+  - type: table
+    name: 日英一覧
+    filters:
+      and:
+        - file.basename == "index"
+    order:
+      - formula.open
+      - formula.swatch
+      - title
+      - formula.title_en
+      - formula.status
+      - formula.url
+      - formula.thumb
+      - formula.image_count
+      - index
+      - year
     sort:
       - property: index
         direction: ASC
