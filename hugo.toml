@@ -14,7 +14,7 @@ theme = "hugo-book"
   BookTheme = "auto"
   BookSearch = true
   BookSection = '*'
-  BookLogo = 'img/snu_logo2.svg'
+  BookLogo = 'img/snu_logo.svg'
   googleAnalyticsID = "G-RLWDBB3H3R"
 
 [markup]
