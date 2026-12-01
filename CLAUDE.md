@@ -48,4 +48,4 @@ hugo --minify                                                # 本番ビルド�
 - 画像は元サイズのまま `content/` に置いてよい（公開時に Actions が長辺2000pxへ縮小）。
 - 編集者向けの操作（bat・Obsidian テンプレート）を変えたら `admin/手順書/` も更新する。
 - Windows 環境。`core.autocrlf=true` のため LF→CRLF の警告は無視してよい。
-- `gh` CLI は未導入。GitHub 操作は git（HTTPS 認証済み）か、ブラウザで行う。
+- `gh` CLI は管理者PCで認証済み（`-R kentng111/mysite` を付けて使う。Actions の結果確認は `gh run list` / `gh run view --log`）。

@@ -72,6 +72,100 @@ if ($draftWarnings.Count -gt 0) {
     Write-Host '   （表示したい場合は Obsidian で draft を false にしてください）' -ForegroundColor Yellow
 }
 
+# =========================================================
+#  公開前のチェック
+#  $problems: 公開を止める問題 / $notices: 確認のうえ公開してよい注意
+# =========================================================
+Write-Host ''
+Write-Host '公開前のチェックをしています...'
+$problems = @()
+$notices = @()
+$files = (git -c core.quotepath=false ls-files -z -c -o --exclude-standard -- content) -split "`0" |
+    Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Sort-Object -Unique
+
+# --- 1) content/ に画像・文章以外のファイルがないか ---
+#     （ページのフォルダに置いたファイルは、画像以外でも誰でもダウンロードできてしまう）
+$others = $files | Where-Object { $_ -notmatch '\.(md|jpe?g|png|gif|webp|svg)$' }
+if ($others) {
+    $p = @('■ 画像と文章（.md）以外のファイルがあります。公開すると誰でもダウンロードできてしまうため、公開できません。')
+    $p += $others | ForEach-Object { "   $_" }
+    $p += '   → 不要なら削除、残したいものはページのフォルダの外（_archive など）へ移してください。'
+    $problems += , $p
+}
+
+# --- 2) 本文の画像が見つかるか（名前の大文字・小文字まで一致しているか） ---
+$imgRe = '!\[[^\]]*\]\(\s*<?([^)\s>]+)'
+$pub = @(); $drf = @()
+foreach ($md in ($files | Where-Object { $_ -match '\.md$' })) {
+    $text = [System.IO.File]::ReadAllText((Join-Path $root $md), [System.Text.Encoding]::UTF8)
+    $isDraft = $text -match '(?m)^draft:\s*true'
+    $dir = Split-Path -Parent (Join-Path $root $md)
+    $refs = @([regex]::Matches($text, $imgRe) | ForEach-Object { $_.Groups[1].Value })
+    $m = [regex]::Match($text, '(?m)^thumbnail:\s*["'']?([^"''\r\n]+?)["'']?\s*$')
+    if ($m.Success) { $refs += $m.Groups[1].Value }
+    foreach ($r in $refs) {
+        if ($r -match '^(https?:|/|#|data:)') { continue }
+        $rel = [Uri]::UnescapeDataString(($r -split '[?#]')[0]) -replace '^\./', ''
+        $target = Join-Path $dir $rel
+        $name = Split-Path -Leaf $target
+        $parent = Split-Path -Parent $target
+        $actual = $null
+        if (Test-Path -LiteralPath $parent -PathType Container) {
+            $actual = Get-ChildItem -LiteralPath $parent -File | Where-Object { $_.Name -eq $name } | Select-Object -First 1
+        }
+        if (-not $actual) { $msg = "   {0} : 「{1}」が見つかりません" -f $md, $rel }
+        elseif ($actual.Name -cne $name) { $msg = "   {0} : 「{1}」→ 実際の名前は「{2}」（大文字・小文字が違う）" -f $md, $rel, $actual.Name }
+        else { continue }
+        if ($isDraft) { $drf += $msg } else { $pub += $msg }
+    }
+}
+if ($pub) {
+    $problems += , (@('■ 公開中のページで、表示されない画像があります。公開できません。') + $pub +
+        '   → 画像の名前と本文の記述を完全に一致させてください（Alt + I で入れ直すと確実です）。')
+}
+if ($drf) {
+    $notices += , (@('■ 下書きのページで、表示されない画像があります（公開はできます）。') + $drf)
+}
+
+# --- 3) content/ 以外の変更（サイトの仕組みのファイル） ---
+$outside = $changes | ForEach-Object { $_.Substring(3).Trim('"') } | Where-Object { $_ -notmatch '^content/' }
+if ($outside) {
+    $notices += , (@('■ ページ以外（サイトの仕組み・設定）のファイルが変更されています。') +
+        ($outside | ForEach-Object { "   $_" }) +
+        '   → 自分で変えた覚えがなければ、ここで n を押して管理者に連絡してください。')
+}
+
+# --- 4) サイトを組み立てられるか（Hugo でビルドしてみる） ---
+$hugo = Join-Path $root 'hugo.exe'
+if (-not (Test-Path -LiteralPath $hugo)) {
+    $cmd = Get-Command hugo -ErrorAction SilentlyContinue
+    $hugo = if ($cmd) { $cmd.Source } else { $null }
+}
+if ($hugo) {
+    $buildOut = & $hugo --logLevel error --renderToMemory 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) {
+        $errLines = $buildOut | Where-Object { $_ -match 'error' } | Select-Object -First 10 |
+            ForEach-Object { '   ' + $_.Replace($root + '\', '') }
+        $problems += , (@('■ サイトの組み立て（ビルド）でエラーが出ました。公開できません。') + $errLines +
+            '   → 直前に変えたページの書き方（特に先頭の --- で囲まれた部分）を確認してください。わからなければ管理者に連絡してください。')
+    }
+} else {
+    $notices += , @('■ Hugo が見つからないため、サイトの組み立て確認を省略しました（公開はできます）。')
+}
+
+foreach ($n in $notices) {
+    Write-Host ''
+    foreach ($l in $n) { Write-Host $l -ForegroundColor Yellow }
+}
+if ($problems) {
+    foreach ($pr in $problems) {
+        Write-Host ''
+        foreach ($l in $pr) { Write-Host $l -ForegroundColor Red }
+    }
+    Stop-WithMessage '上の問題を直してから、もう一度 git-push.bat を実行してください。何も公開していません。'
+}
+if (-not $notices) { Write-Host '   問題ありません。' -ForegroundColor Green }
+
 # --- メモと確認 ---
 Write-Host ''
 $memo = Read-Host '変更内容のメモ（例: 作品ページ追加。空欄のままEnterでもOK）'
