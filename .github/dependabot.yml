@@ -1,0 +1,13 @@
+# S7: deploy.yml の action（SHA で固定）の新しい版を、月1回プルリクエストで知らせる
+# 届いたプルリクエストは、内容（リリースノート）を確認してから GitHub 上でマージする
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "更新 Actions"
+    groups:
+      actions:
+        patterns: ["*"]

@@ -59,6 +59,7 @@
     try { data = JSON.parse(sessionStorage.getItem(KEY) || '[]') || []; } catch (e) {}
     data.sort((a, b) => a.z - b.z).forEach(d => {
       const w = open(d.url, d, { x: d.x, y: d.y, w: d.w, h: d.h });
+      if (!w) return;   // このサイト以外の URL は復元しない
       if (d.max) toggleMax(w);
       if (d.min) minimize(w);
     });
@@ -92,8 +93,23 @@
     return { x: Math.max(16, (vw - width) / 2 - 80 + step), y: 20 + step, w: width, h: height };
   }
 
+  // S8: このサイトの中のページだけを開く（sessionStorage からの復元も含む）。
+  // 外のサイトや javascript: などは開かない。問題なければ絶対 URL、だめなら null
+  function sameOrigin(url) {
+    try {
+      const u = new URL(url, location.href);
+      return (u.origin === location.origin && /^https?:$/.test(u.protocol)) ? u.href : null;
+    } catch (e) { return null; }
+  }
+
   function open(url, info, rect) {
-    url = new URL(url, location.href).href;
+    url = sameOrigin(url);
+    if (!url) return null;
+    info = {
+      title: String(info.title || ''),
+      thumb: (info.thumb && sameOrigin(info.thumb)) || '',
+      color: /^#[0-9a-f]{3,8}$|^rgba?\([\d\s.,%]+\)$/i.test(info.color || '') ? info.color : ''
+    };
     const exist = wins.find(o => o.url === url);
     if (exist) { unminimize(exist); return exist; }
 
@@ -347,6 +363,7 @@
     const a = e.target.closest('a.grid-item');
     if (!a) return;
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (!sameOrigin(a.href)) return;   // 外のサイトへのカードは普通のリンクとして開く
     e.preventDefault();
     open(a.href, infoFromCard(a));
   });
