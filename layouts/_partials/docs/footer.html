@@ -39,4 +39,5 @@
   <a href="{{ "/privacy-policy/" | relLangURL }}" class="footer-link">{{ if eq .Language.Lang "en" }}privacy policy{{ else }}プライバシーポリシー{{ end }}</a>
 </div>
 
-<p class="copyright">© 2026 snu</p>
+{{- /* A10: 年は公開（ビルド）のたびに自動で更新 */}}
+<p class="copyright">© {{ if gt now.Year 2026 }}2026–{{ end }}{{ now.Year }} {{ site.Title }}</p>

@@ -15,6 +15,9 @@
   <div class="page-404">
     <article class="markdown page-404__content">
       <p>(T_T)</p>
+      {{- /* A10: 一覧へ戻る導線。GitHub Pages はどの URL でも最上位の 404.html を返すので、日英を両方出す */}}
+      <p>お探しのページは見つかりませんでした。<br>Sorry, this page could not be found.</p>
+      <p><a href="{{ "/" | absURL }}">→ 作品一覧へ / Back to all projects</a></p>
     </article>
   </div>
 {{ end }}

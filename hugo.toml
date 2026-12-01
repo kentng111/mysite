@@ -5,6 +5,39 @@ defaultContentLanguageInSubdir = false
 title = "snu"
 theme = "hugo-book"
 
+# A3: タグ一覧・カテゴリ一覧・RSS は使わないので作らない（タグの絞り込みはトップの一覧で行う）
+disableKinds = ["taxonomy", "term", "rss"]
+# A4: robots.txt を作る（中身は layouts/robots.txt）
+enableRobotsTXT = true
+
+# A8: テーマ同梱の未使用ファイル（数式・図・動画プレーヤー・検索）を公開しない
+#     テーマ本体は触らず、読み込み方だけ指定する（mounts を書くと既定が置き換わるので全部列挙）
+[module]
+  [[module.imports]]
+    path = "hugo-book"
+    [[module.imports.mounts]]
+      source = "static"
+      target = "static"
+      excludeFiles = ["katex/**", "mermaid.min.js", "asciinema/**", "fuse.min.js"]
+    [[module.imports.mounts]]
+      source = "layouts"
+      target = "layouts"
+    [[module.imports.mounts]]
+      source = "assets"
+      target = "assets"
+    [[module.imports.mounts]]
+      source = "i18n"
+      target = "i18n"
+    [[module.imports.mounts]]
+      source = "archetypes"
+      target = "archetypes"
+
+# A7: ページのフォルダの元画像（数MB）は公開しない。
+#     本文・一覧・SNS 用に Hugo が縮小した画像だけが公開される（使われたものは自動で公開）
+[cascade]
+  [cascade.build]
+    publishResources = false
+
 [params]
   author = "snu"
   ShowReadingTime = false
@@ -12,7 +45,7 @@ theme = "hugo-book"
   BookToC = false
   BookDateFormat = "2006-01-02"
   BookTheme = "auto"
-  BookSearch = true
+  BookSearch = false
   BookSection = '*'
   BookLogo = 'img/snu_logo.svg'
   googleAnalyticsID = "G-RLWDBB3H3R"

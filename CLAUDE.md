@@ -45,7 +45,7 @@ hugo --minify                                                # 本番ビルド�
 - コミット・push はユーザーに確認してから。メッセージは既存に合わせ `更新 YYYY-MM-DD HH:mm : メモ` 形式でよい。
 - `draft: true` のページは公開されない（プレビューでは `--buildDrafts` で表示される）。
 - ページの URL は `slug` で固定。フォルダ名を変えても URL は変わらない。既存 `slug` は変えない（リンク切れになる）。
-- 画像は元サイズのまま `content/` に置いてよい（公開時に Actions が長辺2000pxへ縮小）。
+- 画像は元サイズのまま `content/` に置いてよい（`render-image.html` が WebP・複数サイズを生成。元画像は公開しない＝`hugo.toml` の cascade）。テンプレートで元画像の `.RelPermalink`/`.Permalink` を呼ぶと元画像が公開されるので注意。
 - 編集者向けの操作（bat・Obsidian テンプレート）を変えたら `admin/手順書/` も更新する。
 - Windows 環境。`core.autocrlf=true` のため LF→CRLF の警告は無視してよい。
 - `gh` CLI は管理者PCで認証済み（`-R kentng111/mysite` を付けて使う。Actions の結果確認は `gh run list` / `gh run view --log`）。

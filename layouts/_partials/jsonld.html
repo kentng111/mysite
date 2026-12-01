@@ -1,0 +1,49 @@
+{{- /*
+  A5: 構造化データ（JSON-LD）。検索エンジン・AI に「誰の、何のページか」を伝える
+  - 全ページ: 事務所（Organization）
+  - トップ以外: パンくず（トップ › ページ）
+  - 作品ページ（index が p で始まる）: 作品（CreativeWork）
+  事務所の詳しい情報（所在地・設立年など）は hugo.toml の [params.organization] に書くと追加される（B2）
+*/ -}}
+{{- $org := dict
+  "@type" (site.Params.organization.type | default "Organization")
+  "@id" (printf "%s#organization" ("/" | absURL))
+  "name" site.Title
+  "url" ("/" | absLangURL)
+  "logo" ("img/snu_logo.svg" | absURL)
+-}}
+{{- with site.Params.description }}{{ $org = merge $org (dict "description" .) }}{{ end -}}
+{{- with site.Params.organization -}}
+  {{- with .legalName }}{{ $org = merge $org (dict "legalName" .) }}{{ end -}}
+  {{- with .email }}{{ $org = merge $org (dict "email" .) }}{{ end -}}
+  {{- with .foundingDate }}{{ $org = merge $org (dict "foundingDate" (string .)) }}{{ end -}}
+  {{- with .areaServed }}{{ $org = merge $org (dict "areaServed" .) }}{{ end -}}
+  {{- with .sameAs }}{{ $org = merge $org (dict "sameAs" .) }}{{ end -}}
+  {{- with .address }}{{ $org = merge $org (dict "address" (merge (dict "@type" "PostalAddress") .)) }}{{ end -}}
+{{- end -}}
+{{- $graph := slice $org -}}
+
+{{- if not .IsHome -}}
+  {{- $graph = $graph | append (dict
+    "@type" "BreadcrumbList"
+    "itemListElement" (slice
+      (dict "@type" "ListItem" "position" 1 "name" site.Title "item" site.Home.Permalink)
+      (dict "@type" "ListItem" "position" 2 "name" .Title "item" .Permalink))) -}}
+{{- end -}}
+
+{{- if and .IsPage (hasPrefix (string .Params.index) "p") -}}
+  {{- $work := dict
+    "@type" "CreativeWork"
+    "name" .Title
+    "url" .Permalink
+    "inLanguage" .Language.LanguageCode
+    "creator" (dict "@id" (printf "%s#organization" ("/" | absURL)))
+  -}}
+  {{- with .Description }}{{ $work = merge $work (dict "description" .) }}{{ end -}}
+  {{- with .Params.year }}{{ $work = merge $work (dict "dateCreated" (substr (string .) 0 4)) }}{{ end -}}
+  {{- with .Params.tags }}{{ $work = merge $work (dict "keywords" (delimit . ", ")) }}{{ end -}}
+  {{- $t := partialCached "thumbnail.html" . .RelPermalink -}}
+  {{- with $t.thumb }}{{ $work = merge $work (dict "image" .Permalink) }}{{ end -}}
+  {{- $graph = $graph | append $work -}}
+{{- end }}
+<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@graph" $graph | jsonify | safeJS }}</script>

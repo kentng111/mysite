@@ -1,0 +1,13 @@
+{
+  "name": "{{ .Site.Title }}",
+  "short_name": "{{ .Site.Title }}",
+  "start_url": "{{ "./" | relURL }}",
+  "scope": "{{ "./" | relURL }}",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "{{ "./favicon.svg" | relURL }}", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "{{ "./favicon.png" | relURL }}", "sizes": "192x192", "type": "image/png" }
+  ]
+}

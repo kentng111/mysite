@@ -26,14 +26,17 @@
 
 //nnn 1. サイト全体・共通レイアウト
 
-//nnn 1.1 メニュー・TOCの無効化
-.book-menu { display: none !important; }
-label[for="menu-control"],
-#menu-control,
-label[for="toc-control"] { display: none !important; }
-
-.book-toc { display: none !important; }
+//nnn 1.1 メニュー・TOCの無効化（HTML 側でも出力していない＝layouts/baseof.html）
 .book-page { grid-template-columns: 1fr !important; }
+
+// 画面には出さず、検索エンジン・読み上げソフトには読ませる
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
 
 //nnn 1.2 リンク表示ルール (通常時・ホバー時)
 .markdown a,
@@ -48,9 +51,13 @@ a:hover {
   text-decoration: none !important;
 }
 
-//nnn 1.3 ページタイトル非表示
+//nnn 1.3 ページタイトル非表示（タイトルはヘッダーに出すため。h1 は検索エンジン・読み上げ用に残す）
 .book-page .page-title {
-  display: none !important;
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
 }
 
 //nnn 2. ヘッダー構造
