@@ -43,6 +43,18 @@ jobs:
             | xargs -0 -r -P 4 -I{} mogrify -auto-orient -resize '2000x2000>' -strip -quality 82 {}
           du -sh public
 
+      # 全画像から撮影情報（GPS 位置情報・カメラ情報など）を削除（サイズに関係なく）
+      # 再圧縮しない（画質そのまま）。画像の向きと色の情報（ICC）だけ残す。
+      # 1枚でも位置情報が残っていたら公開を止める
+      - name: Strip image metadata
+        run: |
+          sudo apt-get install -y -qq libimage-exiftool-perl
+          exiftool -q -q -r -overwrite_original -ext jpg -ext jpeg -ext png -ext webp -ext gif \
+            -all= -tagsfromfile @ -icc_profile -orientation public
+          left=$(exiftool -q -q -r -ext jpg -ext jpeg -ext png -ext webp -ext gif -if '$gpslatitude or $gpslongitude or $gpsposition' -p '$Directory/$FileName' public || true)
+          if [ -n "$left" ]; then echo "位置情報が残っている画像があります:"; echo "$left"; exit 1; fi
+          echo "撮影情報の削除: OK"
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

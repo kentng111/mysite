@@ -96,6 +96,13 @@ if ($LASTEXITCODE -ne 0) {
     Stop-WithMessage '他の人の更新と内容がぶつかりました。何も公開していません。管理者に連絡してください。'
 }
 
+# --- 新しい・変更した画像から撮影情報（GPS 位置情報など）を削除 ---
+$imgs = (git -c core.quotepath=false ls-files -z -m -o --exclude-standard -- content) -split "`0" |
+    Where-Object { $_ -match '\.(jpe?g|png)$' -and (Test-Path -LiteralPath $_) }
+if ($imgs) {
+    & (Join-Path $PSScriptRoot 'strip-metadata.ps1') -Path $imgs
+}
+
 # --- 記録して送信 ---
 git add -A
 git commit --quiet -F $msgFile
