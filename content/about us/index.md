@@ -1,5 +1,5 @@
 ---
-title: 事務所について
+title: about us
 slug: about-us
 date:
 tags:

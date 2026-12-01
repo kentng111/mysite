@@ -5,7 +5,7 @@ tags:
   - four
   - even
 draft: true
-color: "#F28DA8"
+color: "#E76F51"
 year: 2025-06
 index: p004
 ---
