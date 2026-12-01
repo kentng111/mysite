@@ -1,5 +1,6 @@
 ---
 title: プライバシーポリシー
+description: 建築設計事務所 snu のウェブサイトにおける、アクセス解析（Googleアナリティクス）と個人情報の取り扱いについて。
 slug: privacy-policy
 build:
   list: never

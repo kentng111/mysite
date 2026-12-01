@@ -1,10 +1,10 @@
 {{- /* SNS・LINEなどでURLを共有したときの表示（タイトル・説明・画像） */ -}}
 {{- $t := partialCached "thumbnail.html" . .RelPermalink -}}
 {{- $desc := .Description -}}
-{{- if not $desc }}{{ $desc = .Summary | plainify | htmlUnescape | truncate 120 }}{{ end -}}
-{{- if not $desc }}{{ $desc = site.Title }}{{ end }}
+{{- if and (not $desc) (not .IsHome) }}{{ $desc = .Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 120 }}{{ end -}}
+{{- if not $desc }}{{ $desc = site.Params.description | default site.Title }}{{ end }}
 <meta property="og:site_name" content="{{ site.Title }}">
-<meta property="og:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} | {{ site.Title }}{{ end }}">
+<meta property="og:title" content="{{ if .IsHome }}{{ site.Params.homeTitle | default site.Title }}{{ else }}{{ .Title }} | {{ site.Title }}{{ end }}">
 <meta property="og:description" content="{{ $desc }}">
 <meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
 <meta property="og:url" content="{{ .Permalink }}">

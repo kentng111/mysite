@@ -1,5 +1,6 @@
 ---
 title: contact
+description: Contact snu, an architecture and design studio. Use this form for design consultations and commissions.
 slug: contact
 tags:
   - contact

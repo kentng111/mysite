@@ -5,7 +5,11 @@ https://github.com/alex-shpak/hugo-book
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="{{ default .Summary .Description }}">
+{{- /* A1: ページの description → 本文の冒頭 → サイトの説明文（トップは常にサイトの説明文） */}}
+{{- $desc := .Description -}}
+{{- if and (not $desc) (not .IsHome) }}{{ $desc = .Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 120 }}{{ end -}}
+{{- if not $desc }}{{ $desc = site.Params.description }}{{ end }}
+<meta name="description" content="{{ $desc }}">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#343a40">
 <meta name="color-scheme" content="light dark">

@@ -2,7 +2,7 @@
 <main class="book-page">
   <article class="markdown">
     {{- /* A2: ページの見出し（画面には出さず、検索エンジン・読み上げ用） */}}
-    <h1 class="visually-hidden">{{ site.Title }}{{ with site.Params.description }} — {{ . }}{{ end }}</h1>
+    <h1 class="visually-hidden">{{ site.Params.homeTitle | default site.Title }}</h1>
 
     {{ $pages := slice }}
     {{ range site.RegularPages }}

@@ -1,5 +1,6 @@
 ---
 title: お問い合わせ
+description: 建築設計事務所 snu へのお問い合わせ。設計のご相談・ご依頼はこちらのフォームからどうぞ。
 slug: contact
 tags:
   - contact

@@ -1,5 +1,6 @@
 ---
 title: privacy policy
+description: How the snu website handles visitor information, including analytics (Google Analytics) and personal data.
 slug: privacy-policy
 build:
   list: never

@@ -1,0 +1,6 @@
+{{- /* A1: ブラウザのタブ・検索結果の見出し。トップは hugo.toml の homeTitle、ほかは「ページ名 | snu」 */ -}}
+{{- if .IsHome -}}
+  {{- site.Params.homeTitle | default site.Title -}}
+{{- else -}}
+  {{- with partial "docs/title" . }}{{ . }} | {{ end }}{{ site.Title -}}
+{{- end -}}

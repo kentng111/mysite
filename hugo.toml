@@ -67,7 +67,14 @@ enableRobotsTXT = true
     languageName = "日本語"
     languageCode = "ja"
     weight = 1
+    # A1: トップのタイトル（検索結果の見出し・ブラウザのタブ）と、サイトの説明文（検索結果の説明・SNS 共有・構造化データ）
+    [languages.ja.params]
+      homeTitle = "snu｜建築設計事務所（日本・ポーランド）"
+      description = "snu は日本とポーランドを拠点とする建築・デザイン事務所です。住宅・店舗・改修などの設計を手がけています。作品と事務所の紹介。"
   [languages.en]
     languageName = "English"
     languageCode = "en"
     weight = 2
+    [languages.en.params]
+      homeTitle = "snu | Architecture & Design Studio (Japan / Poland)"
+      description = "snu is an architecture and design studio based in Japan and Poland, working on houses, shops and renovations. Projects and studio information."
