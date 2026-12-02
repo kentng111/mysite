@@ -220,10 +220,12 @@ if (darkMQ.addEventListener) darkMQ.addEventListener("change", updateColor); els
 
 /* ---- スクロール連動 ---- */
 const reduceOS = matchMedia("(prefers-reduced-motion: reduce)").matches;   // OSの「視差効果を減らす」
-// 動きのオン／オフ：保存した選択があればそれ、なければOSの設定（視差効果を減らす＝オフ）
+// 動きのオン／オフ：保存した選択があればそれ、なければ端末の種類とOSの設定で決める
 const loadPref = () => { try { return localStorage.getItem("snu-logo-motion"); } catch (e) { return null; } };
 const savePref = v => { try { localStorage.setItem("snu-logo-motion", v); } catch (e) {} };
-let motionOn = loadPref() ? loadPref() === "on" : !reduceOS;
+const phone = matchMedia("(hover: none) and (pointer: coarse)").matches;   // スマホ・タブレット（指で操作する端末）
+// スマホでは「視差効果を減らす」がオンでも、最初から動かす（オーナーの指定）。パソコンでは従来どおりオフから。自分で切り替えた選択（保存）はどちらでも優先
+let motionOn = loadPref() ? loadPref() === "on" : (phone || !reduceOS);
 const motion = Motion(MODE);
 let phase = 0, lastY = scrollY, last = performance.now();
 // 入力：ふつうはページのスクロール量。ページ自体がスクロールしない表示では、指やホイールの動きで代わりに動かす
