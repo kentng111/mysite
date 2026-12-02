@@ -34,11 +34,12 @@
       {{ end }}
     {{ end }}
 
-    <button type="button" id="controls-toggle-btn" class="controls-toggle-btn">
+    {{- /* C1: 操作パネルは最初は閉じておく（作品が先に見えるように）。開閉は sessionStorage に保存 */}}
+    <button type="button" id="controls-toggle-btn" class="controls-toggle-btn is-closed" aria-controls="controls-wrapper" aria-expanded="false" aria-label="{{ if eq .Language.Lang "en" }}Search and display options{{ else }}検索・表示の設定{{ end }}">
       <span class="btn-icon">▼</span>
     </button>
 
-    <div id="controls-wrapper" class="controls-wrapper">
+    <div id="controls-wrapper" class="controls-wrapper is-closed">
       <div class="controls-inner">
         
         <div class="search-bar">
@@ -207,7 +208,7 @@ document.addEventListener('DOMContentLoaded', function () {
     display: { image: true, index: false, year: false, title: true, tag: false },
     fit: false,
     hidden: [],                  // detailsビューで隠す列
-    closed: false                // 操作パネルの開閉
+    closed: true                 // 操作パネルの開閉（C1: 最初は閉じる）
   };
   let state = Object.assign({}, defaults);
   try {
@@ -311,6 +312,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!wrapper || !toggleBtn) return;
     wrapper.classList.toggle('is-closed', state.closed);
     toggleBtn.classList.toggle('is-closed', state.closed);
+    toggleBtn.setAttribute('aria-expanded', String(!state.closed));
   }
 
   // ---------- 初期表示 ----------

@@ -34,9 +34,12 @@
 </div>
 {{ end }}
     <!-- 日付（partialを使わずテーマ非依存で安全に表示） -->
-{{ with .Params.year }}
+    {{- /* B7: year は一覧の並び順にも使うため、about・contact などには 0000-01 のような仮の値が入っている。
+         画面に出すのは作品ページ（index が p で始まる）だけ */}}
+    {{- $isWork := hasPrefix (string (.Params.index | default "")) "p" }}
+{{ if $isWork }}{{ with .Params.year }}
     <div class="page-date">{{ . }}</div>
-  {{ end }}
+  {{ end }}{{ end }}
   <!-- 日英で画像の並びが違うときの警告（手元のプレビューだけに表示） -->
   {{ if hugo.IsDevelopment }}
     {{ $mine := partial "image-list.html" . }}

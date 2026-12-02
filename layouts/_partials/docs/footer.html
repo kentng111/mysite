@@ -36,6 +36,9 @@
 {{ end }}
 
 <div class="footer-nav">
+  {{- /* C2: about / contact への常設リンク */}}
+  <a href="{{ "/about-us/" | relLangURL }}" class="footer-link">about</a>
+  <a href="{{ "/contact/" | relLangURL }}" class="footer-link">contact</a>
   <a href="{{ "/privacy-policy/" | relLangURL }}" class="footer-link">{{ if eq .Language.Lang "en" }}privacy policy{{ else }}プライバシーポリシー{{ end }}</a>
 </div>
 

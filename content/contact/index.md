@@ -43,6 +43,11 @@ neko: true
       style="width:100%; box-sizing:border-box;"></textarea>
   </p>
 
+  <p class="form-hp" aria-hidden="true">
+    <label for="website">この欄は空のままにしてください</label>
+    <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+  </p>
+
   <p>
     <button type="submit">送信</button>
   </p>
