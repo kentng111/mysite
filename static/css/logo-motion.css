@@ -16,7 +16,8 @@
   display: flex; justify-content: flex-start;
   /* 上：--logo-top（回転して上へ振れても見切れにくいよう下げてある）。
      左：一覧・本文の左端（コンテナ幅1280px・左右余白 16+16px）にロゴの線の左端をそろえる。0.0095×幅 は線の太さ（半分）と図形の余白の差の補正 */
-  padding: var(--logo-top) 0 0 calc(max(0px, (100% - 1280px) / 2) + 32px + var(--logo-w) * .0095);
+  /* 下：回転して下へ振れた部分が、レイヤーの範囲で切られないよう（iPhone の Safari 対策）、描画範囲を下に広げておく。クリックは通す */
+  padding: var(--logo-top) 0 calc(var(--logo-w) * .8) calc(max(0px, (100% - 1280px) / 2) + 32px + var(--logo-w) * .0095);
   mix-blend-mode: var(--logo-wrap-blend); opacity: var(--logo-opacity);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
