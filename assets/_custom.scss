@@ -1790,3 +1790,19 @@ html.pw-lock { overflow: hidden; scrollbar-gutter: stable; }
   width: 1px; height: 1px;
   overflow: hidden;
 }
+
+//nnn 11. ロードマップ ステップ2（2026-12-02）
+
+//nnn 11.1 B4: 作品の概要表（layouts/single.html の .work-data）
+.markdown .work-data {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 1.5em;
+  row-gap: .2em;
+  margin: .8rem 0 1.5rem;
+  font-size: var(--fs-s);
+  line-height: 1.6;
+  > div { display: contents; }
+  dt { color: #888; font-weight: normal; margin: 0; }
+  dd { margin: 0; }
+}

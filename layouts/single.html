@@ -40,6 +40,31 @@
 {{ if $isWork }}{{ with .Params.year }}
     <div class="page-date">{{ . }}</div>
   {{ end }}{{ end }}
+  {{- /* B4: 作品の概要表。front matter に書いた項目だけ表示（空の項目は出さない）。
+       項目を増やすときはここと admin/template.md・新規ページ.md・英語版を作成.md・content.base・手順書 04 */}}
+  {{- if $isWork }}
+    {{- $en := eq .Language.Lang "en" }}
+    {{- $rows := slice }}
+    {{- range $f := slice
+        (slice "location"  "所在地" "Location")
+        (slice "use"       "用途"   "Use")
+        (slice "structure" "構造"   "Structure")
+        (slice "scale"     "規模"   "Size")
+        (slice "completed" "竣工"   "Completed")
+        (slice "team"      "担当"   "Team")
+        (slice "photo"     "写真"   "Photo") }}
+      {{- $v := index $.Params (index $f 0) }}
+      {{- if reflect.IsSlice $v }}{{ $v = delimit $v (cond $en ", " "、") }}{{ end }}
+      {{- with $v }}{{ $rows = $rows | append (dict "k" (cond $en (index $f 2) (index $f 1)) "v" (string .)) }}{{ end }}
+    {{- end }}
+    {{- with $rows }}
+  <dl class="work-data">
+    {{- range . }}
+    <div><dt>{{ .k }}</dt><dd>{{ .v }}</dd></div>
+    {{- end }}
+  </dl>
+    {{- end }}
+  {{- end }}
   <!-- 日英で画像の並びが違うときの警告（手元のプレビューだけに表示） -->
   {{ if hugo.IsDevelopment }}
     {{ $mine := partial "image-list.html" . }}
@@ -50,6 +75,10 @@
         {{ warnf "画像の並びが日英で違います: %s" $.File.Path }}
       {{ end }}
     {{ end }}
+    {{- /* B5: 説明（alt）が空の画像の数 */}}
+    {{- with findRE `(?m)^[ \t]*!\[(\|\d+)?\]\(` .RawContent }}
+        <div class="dev-warning">⚠ 説明（alt）が空の画像が {{ len . }} 枚あります。<code>![説明](画像.jpg)</code> の「説明」に、何が写っているかを一言入れてください。（この表示はプレビューだけに出ます）</div>
+    {{- end }}
   {{ end }}
   <!-- 本文 -->
   {{ .Content }}

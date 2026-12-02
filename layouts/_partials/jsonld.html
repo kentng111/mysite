@@ -40,7 +40,15 @@
     "creator" (dict "@id" (printf "%s#organization" ("/" | absURL)))
   -}}
   {{- with .Description }}{{ $work = merge $work (dict "description" .) }}{{ end -}}
-  {{- with .Params.year }}{{ $work = merge $work (dict "dateCreated" (substr (string .) 0 4)) }}{{ end -}}
+  {{- /* B4: 竣工（completed）があればそれを、なければ year を作品の年にする */ -}}
+  {{- with or .Params.completed .Params.year }}{{ $work = merge $work (dict "dateCreated" (substr (string .) 0 4)) }}{{ end -}}
+  {{- range $k, $v := dict "location" .Params.location "use" .Params.use -}}
+    {{- if reflect.IsSlice $v }}{{ $v = delimit $v ", " }}{{ end -}}
+    {{- with $v -}}
+      {{- if eq $k "location" }}{{ $work = merge $work (dict "locationCreated" (dict "@type" "Place" "name" (string .))) }}
+      {{- else }}{{ $work = merge $work (dict "genre" (string .)) }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
   {{- with .Params.tags }}{{ $work = merge $work (dict "keywords" (delimit . ", ")) }}{{ end -}}
   {{- $t := partialCached "thumbnail.html" . .RelPermalink -}}
   {{- with $t.thumb }}{{ $work = merge $work (dict "image" .Permalink) }}{{ end -}}

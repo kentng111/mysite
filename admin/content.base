@@ -61,6 +61,20 @@ properties:
     displayName: 非公開にする
   note.color:
     displayName: 色コード
+  note.location:
+    displayName: 所在地
+  note.use:
+    displayName: 用途
+  note.structure:
+    displayName: 構造
+  note.scale:
+    displayName: 規模
+  note.completed:
+    displayName: 竣工
+  note.team:
+    displayName: 担当
+  note.photo:
+    displayName: 写真
 views:
   - type: table
     name: ページ一覧
@@ -137,6 +151,29 @@ views:
       - title
       - formula.url
       - formula.cover
+  - type: table
+    name: 作品データ
+    filters:
+      and:
+        - file.ext == "md"
+        - index.toString().startsWith("p")
+    order:
+      - formula.lang
+      - formula.open
+      - title
+      - formula.status
+      - location
+      - use
+      - structure
+      - scale
+      - completed
+      - team
+      - photo
+    sort:
+      - property: index
+        direction: ASC
+      - property: formula.lang
+        direction: DESC
   - type: cards
     name: 画像
     filters:
