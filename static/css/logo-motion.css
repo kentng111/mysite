@@ -1,0 +1,54 @@
+/* snu ロゴモーション（static/js/logo-motion.js と対）
+   サイズ変数 --logo-w / --logo-h は assets/_custom.scss の :root で定義（ヘッダーの高さもこれに連動） */
+:root {
+  --logo-g: rgb(73,225,115); --logo-b: rgb(136,229,255);   /* JS が時間帯に合わせて上書きする。JS なしでも日中の色で表示 */
+  --logo-a: 1; --logo-blend: multiply;
+  --logo-wrap-blend: multiply;   /* ロゴ全体をページに乗算で重ねる：白い所は色そのまま、文字や写真はロゴを透かして見える */
+  --logo-opacity: 1;             /* さらに薄くしたいときは 0.85 などに（色も薄くなる） */
+}
+/* ダーク：乗算なし・線の不透明度0.7（OSの設定に従う。JS と同じ判定） */
+@media (prefers-color-scheme: dark) {
+  :root { --logo-a: .7; --logo-blend: normal; --logo-wrap-blend: normal; }
+}
+/* ロゴはトップに固定。はみ出して動く部分も表示し、クリックは邪魔しない（ホームへのリンクは下の .brand-slot） */
+.logo-wrap {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1001; pointer-events: none;
+  display: flex; justify-content: flex-start;
+  /* 上：--logo-top（回転して上へ振れても見切れにくいよう下げてある）。
+     左：一覧・本文の左端（コンテナ幅1280px・左右余白 16+16px）にロゴの線の左端をそろえる。0.0095×幅 は線の太さ（半分）と図形の余白の差の補正 */
+  padding: var(--logo-top) 0 0 calc(max(0px, (100% - 1280px) / 2) + 32px + var(--logo-w) * .0095);
+  mix-blend-mode: var(--logo-wrap-blend); opacity: var(--logo-opacity);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.logo { width: var(--logo-w); height: auto; overflow: visible; }
+.logo path {
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+  stroke-opacity: var(--logo-a); mix-blend-mode: var(--logo-blend);
+}
+.logo .g { stroke: var(--logo-g); }
+.logo .b { stroke: var(--logo-b); }
+/* 一覧からウィンドウで開かれたページ（iframe の中）では出さない */
+html.is-embedded .logo-wrap { display: none; }
+
+/* 動きを止めるスイッチ（ヘッダー右上、JA/EN の左。JA/EN ボタンと同じ大きさの丸） */
+.logo-motion-switch {
+  flex: none;   /* JA/EN と同じ並び（.lang-group の中）。位置は .lang-group が決める */
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; width: 19px; height: 19px; padding: 0; margin: 0;
+  font-size: var(--fs-xs); line-height: 1; border-radius: 50%;
+  color: #666; background: #f9f9f9; border: 1px solid #ddd;
+  cursor: pointer; transition: border-color .2s ease;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.logo-motion-switch .ico { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; pointer-events: none; }
+.logo-motion-switch:hover { border-color: #0073ff; }
+.logo-motion-switch:focus-visible { outline: 2px solid #0073ff; outline-offset: 2px; }
+/* PC以外は JA/EN と同じく小さめ（px 固定） */
+@media (max-width: 896px) {
+  .logo-motion-switch { width: 16px; height: 16px; font-size: 9px; }
+}
+@media (prefers-color-scheme: dark) {
+  .logo-motion-switch { background: #2a2a2a; border-color: #444; color: #fff; }
+}
+html.is-embedded .logo-motion-switch { display: none; }

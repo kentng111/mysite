@@ -1,6 +1,4 @@
 <div class="flex align-center justify-between header-bar">
-  <div></div>
-
   <a href="{{ "/" | relLangURL }}" class="brand-container" aria-label="{{ .Site.Title }}">
     <div class="brand-slot"></div>
     <span class="header-page-title">{{ if not .IsHome }}{{ .Title }}{{ end }}</span>
@@ -8,6 +6,8 @@
 
   <!-- 言語切り替え（右上）：翻訳ページがあればそこへ、なければその言語のトップへ -->
   <div class="lang-group">
+    {{- /* ロゴの動きを止めるスイッチ（JA/EN の左）。動き：static/js/logo-motion.js／見た目：static/css/logo-motion.css */}}
+    <button type="button" id="logo-motion-switch" class="logo-motion-switch" aria-pressed="true" aria-label="{{ if eq .Site.Language.Lang "en" }}Logo motion{{ else }}ロゴの動き{{ end }}"><span class="ico" aria-hidden="true">🤘</span></button>
     {{- $page := . -}}
     {{- range .Site.Home.AllTranslations -}}
       {{- $lang := .Language.Lang -}}

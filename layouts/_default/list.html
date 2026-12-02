@@ -154,7 +154,7 @@
               <div class="card-inner">
                 <div class="card-main-col">
                   <div class="index-number">{{ .Params.index }}</div>
-                  <div class="meta">{{ .Params.year }}</div> <div class="title">{{ .Title }}</div>
+                  <div class="meta">{{ if hasPrefix (string .Params.index) "p" }}{{ .Params.year }}{{ end }}</div> <div class="title">{{ .Title }}</div>
                   <div class="card-tags">
                     {{ with .Params.tags }}
                       {{ range sort . "value" "asc" }}

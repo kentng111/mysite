@@ -2,3 +2,6 @@
 <script src="{{ "js/mixitup.min.js" | relURL }}" defer></script>
 {{- /* 一覧からウィンドウで開かれたとき（iframe の中）は、ヘッダー等を隠す印を付ける */}}
 <script>if (window.self !== window.top) document.documentElement.classList.add('is-embedded');</script>
+{{- /* snu ロゴモーション（static/css/logo-motion.css・static/js/logo-motion.js。ロゴ本体は partial logo-motion.html） */ -}}
+<link rel="stylesheet" href="{{ "css/logo-motion.css" | relURL }}">
+<script src="{{ "js/logo-motion.js" | relURL }}" defer></script>
