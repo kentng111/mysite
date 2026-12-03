@@ -87,9 +87,13 @@ a:hover {
   --logo-w: clamp(170px, 56vw, 280px);
   --logo-h: calc(var(--logo-w) * 225 / 945);
   --logo-top: 36px;   // ロゴの上端の位置。文字が回転して上へ振れても画面上部で見切れにくいよう、少し下げている
-  --header-h: calc(var(--logo-top) + var(--logo-h) + 6px); /* ロゴの上＋ロゴ＋下余白（PC はページ名をロゴと同じ高さに置く。スマホは下に1行足す） */
+  --header-h: calc(var(--logo-top) + var(--logo-h) + 6px); /* ロゴの上＋ロゴ＋下余白。ページ名があるページは下に1行足す（下の :root:has） */
+  --logo-left: calc(max(0px, (100% - 1280px) / 2) + 32px + var(--logo-w) * .0095); /* 静止ロゴの左端（logo-motion.css の .logo-wrap と同じ） */
   --page-title-color: inherit; 
 }
+
+// ページ名（ロゴの下）がある場合は、その1行ぶんヘッダーを高くする
+:root:has(.header-page-title:not(:empty)) { --header-h: calc(var(--logo-top) + var(--logo-h) + 32px); }
 
 /* ページ全体の余白を、固定値ではなく余裕を持たせる */
 .book-page { 
@@ -135,24 +139,15 @@ a:hover {
   opacity: 1;
   /* タイトルが空の時に要素が消えてもレイアウトが崩れないようにする */
   min-height: 1em; 
-  // PC：ページ名は画面の中央、ロゴと同じ高さ
+  // ページ名：静止ロゴの下、ロゴの左端にそろえる
   position: absolute;
-  left: 50%;
-  top: calc(var(--logo-top) + var(--logo-h) / 2);
-  transform: translate(-50%, -50%);
+  left: var(--logo-left);
+  top: calc(var(--logo-top) + var(--logo-h) + 10px);
+  max-width: calc(100% - var(--logo-left) - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.2;
   pointer-events: none;
-}
-// スマホ・タブレット：ロゴが横に広いので、ページ名はロゴの下に1行
-@media (max-width: 896px) {
-  :root { --header-h: calc(var(--logo-top) + var(--logo-h) + 20px); }
-  .header-page-title {
-    position: static;
-    transform: none;
-    line-height: 0.5;
-    align-self: center;
-    pointer-events: auto;
-  }
 }
 // ロゴ画像を表示するスロット
 .brand-slot {
@@ -1390,9 +1385,8 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
 // 縦位置 = ヘッダー上余白4px ＋ ロゴ高さの半分
 .lang-group {
   position: absolute;
-  top: calc(var(--logo-top) + var(--logo-h) / 2);
+  top: var(--logo-top);   // 静止ロゴの上端にそろえる
   right: 16px;
-  transform: translateY(-50%);
   z-index: 2;
   display: flex;
   gap: .3rem;
@@ -1404,9 +1398,16 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
     color: #666;
     border: 1px solid #ddd;
     background-color: #f9f9f9;
-    padding: 1px 10px;
-    border-radius: 99px;
-    line-height: 1.4;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;   // 3つのボタン（スイッチ・JA・EN）はすべて同じ大きさの正円
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    line-height: 1;
+    letter-spacing: 0;
     white-space: nowrap;
     text-decoration: none !important;
     transition: all 0.2s ease;
@@ -1425,10 +1426,9 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
     right: 10px;
     gap: 2px;
     .lang-btn {
-      font-size: 11px;
-      line-height: 14px;
-      padding: 0 5px;
-      letter-spacing: .02em;
+      width: 20px;
+      height: 20px;
+      font-size: 10px;
     }
   }
 }
@@ -1528,6 +1528,19 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
   border-radius: 4px;
 }
 
+// スマホ：一覧カードの文字を小さく（列数が多いほど小さい：1列14px〜4列11px）
+@media (max-width: 640px) {
+  .view--icons .title {
+    font-size: clamp(var(--fs-xs), calc(.9375rem - var(--col-count, 2) * .0625rem), .875rem);
+    line-height: 1.25;
+  }
+  .view--icons .index-number,
+  .view--icons .meta { font-size: 10px; }
+  .view--icons .tag-pill { font-size: 10px; padding: 0 7px; }
+  .view--content .title { font-size: .875rem; }
+  .view--content .excerpt { font-size: .8125rem; line-height: 1.5; }
+}
+
 //nnn 9. ウィンドウ表示（一覧からページをウィンドウで開く／static/js/page-windows.js）
 
 //nnn 9.1 ウィンドウの中（iframe）で表示されるページ：ヘッダー・フッター等を隠す
@@ -1588,7 +1601,7 @@ html.pw-lock { overflow: hidden; scrollbar-gutter: stable; }
     width: 100% !important;
     height: 100% !important;
     border-radius: 0;
-    .pw-resize { display: none; }
+    .pw-rz { display: none; }
   }
   &:not(.is-front) {
     box-shadow:
@@ -1654,16 +1667,16 @@ html.pw-lock { overflow: hidden; scrollbar-gutter: stable; }
 .pw-body { flex: 1; min-height: 0; }
 .pw-frame { display: block; width: 100%; height: 100%; border: 0; background: var(--pw-bg); }
 
-// サイズ変更のつまみ（見た目は出さず、カーソルだけ変える）
-.pw-resize {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 18px;
-  height: 18px;
-  cursor: nwse-resize;
-  touch-action: none;
-}
+// サイズ変更のつまみ（見た目は出さず、カーソルだけ変える）：上下左右の辺と四隅
+.pw-rz { position: absolute; z-index: 3; touch-action: none; }
+.pw-rz-n  { top: 0;    left: 14px;  right: 14px; height: 5px; cursor: ns-resize; }
+.pw-rz-s  { bottom: 0; left: 14px;  right: 14px; height: 6px; cursor: ns-resize; }
+.pw-rz-w  { left: 0;  top: 14px; bottom: 14px; width: 5px; cursor: ew-resize; }
+.pw-rz-e  { right: 0; top: 14px; bottom: 14px; width: 5px; cursor: ew-resize; }
+.pw-rz-nw { top: 0;    left: 0;  width: 14px; height: 14px; cursor: nwse-resize; }
+.pw-rz-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.pw-rz-ne { top: 0;    right: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.pw-rz-sw { bottom: 0; left: 0;  width: 14px; height: 14px; cursor: nesw-resize; }
 
 //nnn 9.3 しまったウィンドウ（画面下のサムネ）
 .pw-dock {
@@ -1760,7 +1773,7 @@ html.pw-lock { overflow: hidden; scrollbar-gutter: stable; }
   }
   body.has-pw-dock .pw-win { bottom: 104px; }
   .pw-title { max-width: 40vw; }
-  .pw-resize { display: none; }
+  .pw-rz { display: none; }
 }
 
 @media (prefers-color-scheme: dark) {

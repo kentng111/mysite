@@ -2,10 +2,10 @@
 // - 一覧のカードを押すと、一覧の上にそのページをウィンドウで開く（複数可）
 // - 右上の _ でしまう（画面下にサムネ）、□ で通常のページ表示、× で閉じる
 // - ウィンドウの外を押す・ロゴを押すと、開いているウィンドウをすべてしまう
-// - タイトルバーで移動、ダブルクリックで最大化／元に戻す、右下の角でサイズ変更、Esc で一番手前を閉じる
+// - タイトルバーで移動、ダブルクリックでそのページへ移動、上下左右の辺・四隅でサイズ変更、Esc で一番手前を閉じる
 // - ウィンドウはヘッダーの下だけに出る。マウスのあるウィンドウの中身がスクロールする
 // - Ctrl/⌘ やホイールクリックで開いたときは、これまでどおり普通に移動・新しいタブ
-// - 開いているウィンドウは sessionStorage に保存し、□ で移動して「戻る」で戻ってきても元どおり
+// - 開いているウィンドウは sessionStorage に保存。ページへ移動して一覧に戻ったときは、すべてしまった状態（画面下のストック）で戻る
 (function () {
   if (window.self !== window.top) return;   // ウィンドウの中（iframe）では動かさない
 
@@ -45,7 +45,8 @@
   // ---------- 保存・復元 ----------
   function save() {
     const data = wins.map(w => {
-      const r = w.max ? w.prev : { x: w.el.offsetLeft, y: w.el.offsetTop, w: w.el.offsetWidth, h: w.el.offsetHeight };
+      // しまっている間は display:none で大きさが 0 になるので、しまう直前に控えた大きさを使う
+      const r = w.max ? w.prev : (w.min && w.rect) ? w.rect : { x: w.el.offsetLeft, y: w.el.offsetTop, w: w.el.offsetWidth, h: w.el.offsetHeight };
       return {
         url: w.url, title: w.title, thumb: w.thumb, color: w.color, min: w.min, max: w.max,
         x: r.x, y: r.y, w: r.w, h: r.h,
@@ -58,10 +59,12 @@
     let data = [];
     try { data = JSON.parse(sessionStorage.getItem(KEY) || '[]') || []; } catch (e) {}
     data.sort((a, b) => a.z - b.z).forEach(d => {
-      const w = open(d.url, d, { x: d.x, y: d.y, w: d.w, h: d.h });
+      // 過去に 0 で保存された大きさ（小さすぎる値）は使わず、標準の大きさにする
+      const ok = d.w >= 280 && d.h >= 200;
+      const w = open(d.url, d, ok ? { x: d.x, y: d.y, w: d.w, h: d.h } : null);
       if (!w) return;   // このサイト以外の URL は復元しない
       if (d.max) toggleMax(w);
-      if (d.min) minimize(w);
+      minimize(w);   // 一覧に戻ったときは、開いていたウィンドウをすべてしまった状態にする
     });
   }
 
@@ -126,7 +129,7 @@
         '</div>' +
       '</div>' +
       '<div class="pw-body"><iframe class="pw-frame" loading="eager"></iframe></div>' +
-      '<div class="pw-resize" aria-hidden="true"></div>';
+      ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'].map(d => '<div class="pw-rz pw-rz-' + d + '" data-dir="' + d + '" aria-hidden="true"></div>').join('');
     Object.assign(el.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
     if (info.color) el.style.setProperty('--pw-accent', info.color);
     el.querySelector('.pw-title').textContent = info.title;
@@ -146,9 +149,9 @@
     el.querySelector('.pw-min').addEventListener('click', () => minimize(w));
     el.querySelector('.pw-max').addEventListener('click', () => { save(); location.href = url; });
     el.querySelector('.pw-close').addEventListener('click', () => close(w));
-    el.querySelector('.pw-bar').addEventListener('dblclick', e => { if (!e.target.closest('button')) toggleMax(w); });
+    el.querySelector('.pw-bar').addEventListener('dblclick', e => { if (!e.target.closest('button')) { save(); location.href = w.url; } });
     drag(w, el.querySelector('.pw-bar'), 'move');
-    drag(w, el.querySelector('.pw-resize'), 'resize');
+    el.querySelectorAll('.pw-rz').forEach(h => drag(w, h, h.dataset.dir));
     frame.addEventListener('load', () => wireFrame(w));
 
     save();
@@ -183,6 +186,7 @@
   function minimize(w) {
     if (w.min) return;
     unlockIf(w);
+    if (!w.max) w.rect = { x: w.el.offsetLeft, y: w.el.offsetTop, w: w.el.offsetWidth, h: w.el.offsetHeight };
     w.min = true;
     w.el.classList.add('is-min');
     const b = document.createElement('div');
@@ -248,8 +252,16 @@
           const y = Math.min(layer.clientHeight - 40, Math.max(0, r.y + dy));
           w.el.style.left = x + 'px'; w.el.style.top = y + 'px';
         } else {
-          w.el.style.width = Math.max(280, r.w + dx) + 'px';
-          w.el.style.height = Math.max(200, r.h + dy) + 'px';
+          const MINW = 280, MINH = 200;
+          let x = r.x, y = r.y, wd = r.w, ht = r.h;
+          if (mode.includes('e')) wd = Math.max(MINW, r.w + dx);
+          if (mode.includes('w')) { wd = Math.max(MINW, r.w - dx); x = r.x + r.w - wd; }
+          if (mode.includes('s')) ht = Math.max(MINH, r.h + dy);
+          if (mode.includes('n')) {
+            ht = Math.max(MINH, r.h - dy); y = r.y + r.h - ht;
+            if (y < 0) { y = 0; ht = r.y + r.h; }
+          }
+          Object.assign(w.el.style, { left: x + 'px', top: y + 'px', width: wd + 'px', height: ht + 'px' });
         }
       };
       const up = () => {
@@ -394,4 +406,6 @@
 
   window.addEventListener('pagehide', save);
   restoreAll();
+  // 戻るボタンでブラウザのキャッシュから復元された場合も同様にしまう
+  window.addEventListener('pageshow', e => { if (e.persisted) minimizeAll(); });
 })();

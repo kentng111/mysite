@@ -31,11 +31,11 @@
 /* 一覧からウィンドウで開かれたページ（iframe の中）では出さない */
 html.is-embedded .logo-wrap { display: none; }
 
-/* 動きを止めるスイッチ（ヘッダー右上、JA/EN の左。JA/EN ボタンと同じ大きさの丸） */
+/* 動きを止めるスイッチ（ヘッダー右上、JA/EN の左。JA/EN ボタンと同じ大きさの正円） */
 .logo-motion-switch {
   flex: none;   /* JA/EN と同じ並び（.lang-group の中）。位置は .lang-group が決める */
   display: inline-flex; align-items: center; justify-content: center;
-  box-sizing: border-box; width: 19px; height: 19px; padding: 0; margin: 0;
+  box-sizing: border-box; width: 22px; height: 22px; padding: 0; margin: 0;
   font-size: var(--fs-xs); line-height: 1; border-radius: 50%;
   color: #666; background: #f9f9f9; border: 1px solid #ddd;
   cursor: pointer; transition: border-color .2s ease;
@@ -47,7 +47,7 @@ html.is-embedded .logo-wrap { display: none; }
 .logo-motion-switch:focus-visible { outline: 2px solid #0073ff; outline-offset: 2px; }
 /* PC以外は JA/EN と同じく小さめ（px 固定） */
 @media (max-width: 896px) {
-  .logo-motion-switch { width: 16px; height: 16px; font-size: 9px; }
+  .logo-motion-switch { width: 20px; height: 20px; font-size: 10px; }
 }
 @media (prefers-color-scheme: dark) {
   .logo-motion-switch { background: #2a2a2a; border-color: #444; color: #fff; }
