@@ -2,7 +2,7 @@
 // - 一覧のカードを押すと、一覧の上にそのページをウィンドウで開く（複数可）
 // - 右上の _ でしまう（画面下にサムネ）、□ で通常のページ表示、× で閉じる
 // - ウィンドウの外を押す・ロゴを押すと、開いているウィンドウをすべてしまう
-// - タイトルバーで移動、ダブルクリックでそのページへ移動、上下左右の辺・四隅でサイズ変更、Esc で一番手前を閉じる
+// - タイトルバーで移動、ダブルクリック（スマホはダブルタップ）でそのページへ移動、上下左右の辺・四隅でサイズ変更、Esc で一番手前を閉じる
 // - ウィンドウはヘッダーの下だけに出る。マウスのあるウィンドウの中身がスクロールする
 // - Ctrl/⌘ やホイールクリックで開いたときは、これまでどおり普通に移動・新しいタブ
 // - 開いているウィンドウは sessionStorage に保存。ページへ移動して一覧に戻ったときは、すべてしまった状態（画面下のストック）で戻る
@@ -149,7 +149,17 @@
     el.querySelector('.pw-min').addEventListener('click', () => minimize(w));
     el.querySelector('.pw-max').addEventListener('click', () => { save(); location.href = url; });
     el.querySelector('.pw-close').addEventListener('click', () => close(w));
-    el.querySelector('.pw-bar').addEventListener('dblclick', e => { if (!e.target.closest('button')) { save(); location.href = w.url; } });
+    const goPage = () => { save(); location.href = w.url; };
+    const bar = el.querySelector('.pw-bar');
+    bar.addEventListener('dblclick', e => { if (!e.target.closest('button')) goPage(); });
+    // スマホ（タッチ）：ダブルタップ。ブラウザによっては dblclick が来ないので、自分で判定する
+    let lastTap = null;
+    bar.addEventListener('pointerup', e => {
+      if (e.pointerType === 'mouse' || e.target.closest('button')) return;
+      const t = { time: e.timeStamp, x: e.clientX, y: e.clientY };
+      if (lastTap && t.time - lastTap.time < 450 && Math.hypot(t.x - lastTap.x, t.y - lastTap.y) < 30) { lastTap = null; goPage(); }
+      else lastTap = t;
+    });
     drag(w, el.querySelector('.pw-bar'), 'move');
     el.querySelectorAll('.pw-rz').forEach(h => drag(w, h, h.dataset.dir));
     frame.addEventListener('load', () => wireFrame(w));
