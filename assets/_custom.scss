@@ -1402,8 +1402,9 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;   // 3つのボタン（スイッチ・JA・EN）はすべて同じ大きさの正円
-    height: 22px;
+    flex: none;
+    width: var(--circle-btn, 22px);   // 3つのボタン（スイッチ・JA・EN）はすべて同じ大きさの正円（大きさは --circle-btn。スイッチ側は logo-motion.css が同じ変数を使う）
+    height: var(--circle-btn, 22px);
     padding: 0;
     border-radius: 50%;
     line-height: 1;
@@ -1422,12 +1423,11 @@ $details-grid-layout: var(--d-col-index) var(--d-col-year) var(--d-col-title) va
 }
 // PC以外（タブレット・スマホ）では小さめに。rem ではなく px で固定し、端末の文字サイズ設定に左右されないようにする
 @media (max-width: 896px) {
+  :root { --circle-btn: 20px; }
   .lang-group {
     right: 10px;
     gap: 2px;
     .lang-btn {
-      width: 20px;
-      height: 20px;
       font-size: 10px;
     }
   }
