@@ -50,6 +50,19 @@ enableRobotsTXT = true
   BookLogo = 'img/snu_logo.svg'
   googleAnalyticsID = "G-RLWDBB3H3R"
 
+  # B2・A5: 事務所の情報（構造化データ JSON-LD に出力される。layouts/_partials/jsonld.html）
+  [params.organization]
+    type = "ProfessionalService"
+    legalName = "snu"
+    email = "contact@snu-o.com"
+    foundingDate = "2024-02-01"
+    areaServed = ["Kyushu", "Japan"]
+    sameAs = ["https://www.instagram.com/czesc_snu/"]
+    [params.organization.address]
+      addressLocality = "Ukiha"
+      addressRegion = "Fukuoka"
+      addressCountry = "JP"
+
 [markup]
   [markup.goldmark]
     [markup.goldmark.renderer]
@@ -69,12 +82,12 @@ enableRobotsTXT = true
     weight = 1
     # A1: トップのタイトル（検索結果の見出し・ブラウザのタブ）と、サイトの説明文（検索結果の説明・SNS 共有・構造化データ）
     [languages.ja.params]
-      homeTitle = "snu｜建築設計事務所（日本・ポーランド）"
-      description = "snu は日本とポーランドを拠点とする建築・デザイン事務所です。住宅・店舗・改修などの設計を手がけています。作品と事務所の紹介。"
+      homeTitle = "snu｜建築設計事務所（福岡・うきは）"
+      description = "snu は福岡県うきは市吉井町を拠点とする建築設計事務所です。住宅・店舗・改修の設計のほか、家具・展示・イラスト、ソフトウェアやツールの制作も手がけています。作品と事務所の紹介。"
   [languages.en]
     languageName = "English"
     languageCode = "en"
     weight = 2
     [languages.en.params]
-      homeTitle = "snu | Architecture & Design Studio (Japan / Poland)"
-      description = "snu is an architecture and design studio based in Japan and Poland, working on houses, shops and renovations. Projects and studio information."
+      homeTitle = "snu | Architecture & Design Studio (Ukiha, Fukuoka)"
+      description = "snu is an architecture and design studio based in Ukiha, Fukuoka, Japan. We design houses, shops and renovations, and also make furniture, exhibitions, illustration, and software and tools. Projects and studio information."

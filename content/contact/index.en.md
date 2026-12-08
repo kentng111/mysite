@@ -10,6 +10,10 @@ year: 9999-00
 index: a003
 neko: true
 ---
+It is fine if nothing is decided yet. The first consultation is free. We will read your message and reply within 2–3 business days, in Japanese or English.
+
+Email: contact@snu-o.com / Instagram: [@czesc_snu](https://www.instagram.com/czesc_snu/)
+
 <form action="https://ssgform.com/s/8GZjIVpyN5AV" method="post">
   <p>
     <label for="name">Name</label><br>
@@ -53,3 +57,4 @@ neko: true
   </p>
 </form>
 
+Please see our [privacy policy](https://snu-o.com/en/privacy-policy/) for how we handle your personal information.

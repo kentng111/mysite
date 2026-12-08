@@ -10,6 +10,10 @@ year: 9999-00
 index: a003
 neko: true
 ---
+まだ何も決まっていなくても大丈夫です。初回のご相談は無料です。内容を拝見し、2〜3営業日以内にご返信します（日本語・英語に対応しています）。
+
+メール：contact@snu-o.com　／　Instagram：[@czesc_snu](https://www.instagram.com/czesc_snu/)
+
 <form action="https://ssgform.com/s/8GZjIVpyN5AV" method="post">
   <p>
     <label for="name">お名前</label><br>
@@ -53,3 +57,4 @@ neko: true
   </p>
 </form>
 
+個人情報の取り扱いは、[プライバシーポリシー](https://snu-o.com/privacy-policy/)をご覧ください。

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>snu Pinball</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap">
+<style>
+  /* 縦長の台を画面の高さいっぱいに置き、上に得点、下に操作の案内。ロゴ以外の色も、ロゴと同じ時間帯の色（--c-*）をスクリプトで入れる */
+  :root {
+    --bg: #ffffff;        /* 台の地（白：ロゴの乗算が映える） */
+    --bg2: #f3f6f8;       /* 台の外側 */
+    --ink: #3a4048;       /* 文字・フリッパー・ボール */
+    --muted: #8a939c;     /* 補足の文字 */
+    --line: #c9d0d6;      /* 壁の線 */
+    --accent: #2a9d6a;    /* 得点の強調（日中の緑に寄せた色） */
+    --f-text: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --f-num: "Noto Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #1f2329; --bg2: #171a1f; --ink: #d7dce1; --muted: #8a939c; --line: #4a525c; --accent: #5fd39a; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #1f2329; --bg2: #171a1f; --ink: #d7dce1; --muted: #8a939c; --line: #4a525c; --accent: #5fd39a; color-scheme: dark; }
+  html, body { height: 100%; }
+  /* 長押しで文字が選択されたり、メニューが出たり、拡大されたりしないように */
+  html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg2); color: var(--c-ink, var(--ink)); font-family: var(--f-text); overflow: hidden; touch-action: none; overscroll-behavior: none;
+         display: flex; flex-direction: column; align-items: center;
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: border-box; }
+  header { width: 100%; max-width: 560px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-block: 10px 6px; }
+  h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .08em; }
+  .stats { display: flex; gap: 16px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--c-sub, var(--muted)); }
+  .stats b { display: block; font-family: var(--f-num); font-size: 18px; color: var(--c-ink, var(--ink)); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: 0; }
+  .stats .score b { color: var(--c-accent, var(--accent)); }
+  #stage { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: center; }
+  canvas { display: block; touch-action: none; border-radius: 10px; box-shadow: 0 0 0 3px var(--c-line, var(--line)); background: var(--bg); }
+  footer { padding-block: 6px 10px; font-size: 12px; line-height: 1.5; color: var(--c-sub, var(--muted)); text-align: center; max-width: 560px; }
+  /* サイトのトップへ戻るリンク：見た目はそのまま、押しやすいよう当たり判定だけ広げる */
+  h1 a.home { color: inherit; text-decoration: none; display: inline-block; padding: 8px; margin: -8px; }
+  h1 a.home:hover, h1 a.home:focus-visible { text-decoration: underline; }
+  kbd { font-family: var(--f-num); font-size: 11px; border: 1px solid var(--c-line, var(--line)); border-radius: 4px; padding: 0 4px; }
+</style>
+
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}</style>
+</head>
+<body>
+<header>
+  <h1><a class="home" href="/" aria-label="Back to snu (home) / snuのトップへ戻る" title="Back to snu / snuのトップへ">snu PINBALL</a></h1>
+  <div class="stats">
+    <div class="score">Score<b id="score">0</b></div>
+    <div>Balls<b id="balls">3</b></div>
+    <div>Best<b id="best">0</b></div>
+  </div>
+</header>
+<div id="stage"><canvas id="cv" aria-label="Pinball table"></canvas></div>
+<footer id="hint">Tap the left or right half to flip. When the ball is in the launch lane, press and hold, then release to launch.<br>Keys: <kbd>←</kbd> <kbd>→</kbd> flippers, hold <kbd>Space</kbd> to launch</footer>
+
+<script>
+/* ============ 台の寸法（ワールド座標：幅1000×高さ1800） ============ */
+const BW = 1000, BH = 1800, BALL_R = 16, G = 2000;
+const ARC_C = [500, 470], ARC_R = 460;          // 上のアーチ
+const LANE_X = 900;                              // 発射レーンの内壁
+const walls = [];                                // [ax, ay, bx, by, r, 反発]
+const wall = (a, b, c, d, r = 5, e = .5) => walls.push([a, b, c, d, r, e]);
+wall(40, 1390, 40, 470); wall(960, 470, 960, 1790);
+for (let i = 0; i < 28; i++) {                   // アーチを折れ線で近似
+  const a0 = Math.PI + Math.PI * i / 28, a1 = Math.PI + Math.PI * (i + 1) / 28;
+  wall(ARC_C[0] + ARC_R * Math.cos(a0), ARC_C[1] + ARC_R * Math.sin(a0), ARC_C[0] + ARC_R * Math.cos(a1), ARC_C[1] + ARC_R * Math.sin(a1));
+}
+wall(LANE_X, 540, LANE_X, 1790);                 // レーンの内壁（上端を高めにして、ロゴから飛んだボールがレーンに入りにくく）
+wall(LANE_X, 1762, 960, 1762, 5, .1);            // レーンの底（ボールの待機位置）
+const CX = 470;                                  // 場の左右中央（左の壁40〜レーンの内壁900）。ロゴ・バンパー・フリッパーをここにそろえる
+wall(40, 1390, CX - 200, 1592); wall(LANE_X, 1390, CX + 200, 1592);   // フリッパーへの斜面
+const bumpers = [[CX - 230, 1030, 38], [CX + 230, 1030, 38], [CX, 1200, 38]];
+const flippers = [
+  { side: -1, p: [CX - 194, 1598], len: 158, rest: .5, up: -.45, a: .5, w: 0, key: false },
+  { side:  1, p: [CX + 194, 1598], len: 158, rest: .5, up: -.45, a: .5, w: 0, key: false },
+];
+
+/* ============ ロゴ（snu、配置3c） ============ */
+const PATHS = {
+  "u-bottom": ["b", "M 912.88,192.37 L 832.94,112.21 C 832.94,156.45 797.03,192.37 752.79,192.37 C 708.55,192.37 672.64,156.45 672.64,112.21"],
+  "u-top-l":  ["g", "M 672.64,112.21 L 682.65,32.06"],
+  "u-top-r":  ["g", "M 832.94,112.21 L 842.95,32.06"],
+  "n-leg-l":  ["b", "M 382.35,192.37 L 392.22,112.21"],
+  "n-leg-r":  ["b", "M 542.65,192.37 L 552.52,112.21"],
+  "n-top":    ["g", "M 352.32,32.48 L 392.36,112.64 L 392.22,112.21 L 392.22,112.64 C 392.22,68.40 428.13,32.48 472.37,32.48 C 516.61,32.48 552.52,68.40 552.52,112.64"],
+  "s-bottom": ["b", "M 192.17,112.21 C 197.29,120.29 200.25,129.86 200.25,140.11 C 200.25,168.92 176.87,192.30 148.07,192.30 C 132.71,192.30 118.90,185.66 109.34,175.09 L 110.05,175.84 L 79.29,145.08 L 32.01,192.36"],
+  "s-top":    ["g", "M 263.23,32.01 L 227.65,32.01 C 201.19,32.01 179.70,53.50 179.70,79.97 C 179.70,92.38 184.42,103.70 192.16,112.21"],
+};
+const PIV = { S: [192.17, 112.21], NL: [392.22, 112.21], NR: [552.52, 112.21], UL: [672.64, 112.21], UR: [832.94, 112.21] };
+const XOFF = { s: -9, n: 0, u: -10 };            // 配置3c
+// ロゴは小さめにして、左右にボールが通れるすき間（約130）を作る。上側にも回り込めるよう少し下げる
+const LS = .64, LOGO_CY = 650, LX = CX - 462.94 * LS, LY = LOGO_CY - 112 * LS;   // 462.94：配置3cで止まっているときのロゴの左右中央（ロゴ座標）   // ロゴ座標 → 台の座標
+const HALF_W = 64.03 / 2 * LS;                   // 線の太さの半分（当たり判定の半径）
+// 揺れの性格：[固有の揺れの速さ(Hz), 重さ]。ばねを柔らかめ・軽めにして、強く当てると1回転しやすく
+const DOF = { "s-top": [.84, .6], "s-bottom": [.68, 1.4], "n-top": [.56, 1.2], "n-leg-l": [1.0, .35], "n-leg-r": [.92, .35],
+              "u-bottom": [.6, 1.2], "u-top-l": [1.04, .35], "u-top-r": [.96, .35] };   // 重さ：短いパーツほど軽く（当てたときの回りやすさをそろえる）
+const ZETA = .1, INERTIA = 11000, WEIGHT = 7;   // WEIGHT：乗ったボールの重さの効き方（大きいほど大きく傾く）   // INERTIA：小さいほど、当たったときに大きく振れる・回る
+const part = {};
+for (const id in DOF) part[id] = { th: 0, om: 0, revs: 0, cool: 0, load: 0, gap: 9, dump: 0, M: null, Mprev: null, pts: [], path: new Path2D(PATHS[id][1]) };
+const side = { n: "R", u: "L" };                 // 主役（nの山・uの曲線）が固定している円
+
+// パスを細かく区切って、当たり判定用の点列にする
+(() => {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.style.cssText = "position:absolute;width:0;height:0"; document.body.appendChild(svg);
+  for (const id in PATHS) {
+    const p = document.createElementNS(ns, "path"); p.setAttribute("d", PATHS[id][1]); svg.appendChild(p);
+    const L = p.getTotalLength(), n = Math.max(2, Math.ceil(L / 14));
+    for (let i = 0; i <= n; i++) { const q = p.getPointAtLength(L * i / n); part[id].pts.push([q.x, q.y]); }
+  }
+  svg.remove();
+})();
+
+/* ============ 行列（a b c d e f） ============ */
+const mul = (A, B) => [A[0]*B[0] + A[2]*B[1], A[1]*B[0] + A[3]*B[1], A[0]*B[2] + A[2]*B[3], A[1]*B[2] + A[3]*B[3], A[0]*B[4] + A[2]*B[5] + A[4], A[1]*B[4] + A[3]*B[5] + A[5]];
+const T = (x, y) => [1, 0, 0, 1, x, y];
+const Rot = (a, c) => { const s = Math.sin(a), co = Math.cos(a); return [co, s, -s, co, c[0] - co*c[0] + s*c[1], c[1] - s*c[0] - co*c[1]]; };
+const ap = (M, p) => [M[0]*p[0] + M[2]*p[1] + M[4], M[1]*p[0] + M[3]*p[1] + M[5]];
+const LW = [LS, 0, 0, LS, LX, LY];
+
+function updateTransforms() {
+  for (const id in part) part[id].Mprev = part[id].M;
+  const P = part;
+  for (const id of ["s-top", "s-bottom"]) P[id].M = mul(LW, mul(T(XOFF.s, 0), Rot(P[id].th, PIV.S)));
+  for (const [g, main, a, b, L, R] of [["n", "n-top", "n-leg-l", "n-leg-r", PIV.NL, PIV.NR], ["u", "u-bottom", "u-top-l", "u-top-r", PIV.UL, PIV.UR]]) {
+    const piv = side[g] === "L" ? L : R, base = mul(LW, T(XOFF[g], 0)), Rm = Rot(P[main].th, piv);
+    P[main].M = mul(base, Rm); P[main].piv = ap(base, piv);
+    for (const [id, E0] of [[a, L], [b, R]]) {
+      const E1 = ap(Rm, E0);
+      P[id].M = mul(base, mul(Rot(P[id].th, E1), T(E1[0] - E0[0], E1[1] - E0[1]))); P[id].piv = ap(base, E1);
+    }
+  }
+  P["s-top"].piv = P["s-bottom"].piv = ap(mul(LW, T(XOFF.s, 0)), PIV.S);
+  for (const id in part) if (!part[id].Mprev) part[id].Mprev = part[id].M;
+}
+
+/* ============ 色（時間帯の色・日中の緑は「深い」） ============ */
+const KEYS = [
+ [0,[130,140,235],[95,170,225]], [4,[150,140,235],[120,150,225]], [6.5,[255,175,110],[255,115,125]],
+ [8,[255,215,125],[255,170,120]], [9.5,[167,241,131],[150,238,240]], [10.5,[73,225,115],[136,229,255]],
+ [15,[73,225,115],[136,229,255]], [16.5,[255,215,120],[255,150,110]], [18,[255,150,95],[255,100,125]],
+ [19.5,[255,120,130],[190,110,200]], [21.5,[150,140,235],[100,150,225]], [24,[130,140,235],[95,170,225]],
+];
+const lin = c => { c /= 255; return c <= .04045 ? c/12.92 : Math.pow((c+.055)/1.055, 2.4); };
+const gam = c => { c = Math.min(Math.max(c, 0), 1); return 255 * (c <= .0031308 ? 12.92*c : 1.055*Math.pow(c, 1/2.4) - .055); };
+function toLab([r, g, b]) { r = lin(r); g = lin(g); b = lin(b);
+  const l = Math.cbrt(.4122214708*r + .5363325363*g + .0514459929*b), m = Math.cbrt(.2119034982*r + .6806995451*g + .1073969566*b), s = Math.cbrt(.0883024619*r + .2817188376*g + .6299787005*b);
+  return [.2104542553*l + .793617785*m - .0040720468*s, 1.9779984951*l - 2.428592205*m + .4505937099*s, .0259040371*l + .7827717662*m - .808675766*s]; }
+function fromLab([L, a, b]) {
+  const l = Math.pow(L + .3963377774*a + .2158037573*b, 3), m = Math.pow(L - .1055613458*a - .0638541728*b, 3), s = Math.pow(L - .0894841775*a - 1.291485548*b, 3);
+  return [gam(4.0767416621*l - 3.3077115913*m + .2309699292*s), gam(-1.2684380046*l + 2.6097574011*m - .3413193965*s), gam(-.0041960863*l - .7034186147*m + 1.707614701*s)]; }
+const KL = KEYS.map(([t, a, b]) => [t, toLab(a), toLab(b)]);
+function palette(t) { t = ((t % 24) + 24) % 24;
+  for (let i = 0; i < KL.length - 1; i++) { const [t0, a0, b0] = KL[i], [t1, a1, b1] = KL[i+1];
+    if (t >= t0 && t <= t1) { let u = (t - t0)/(t1 - t0); u = u*u*(3 - 2*u); const mix = (x, y) => x.map((v, k) => v + (y[k]-v)*u); return [fromLab(mix(a0, a1)), fromLab(mix(b0, b1))]; } } }
+const DARK_BG = [31, 35, 41];
+const solve = (c, bg, A) => c.map((v, k) => Math.min(255, Math.max(0, (v - bg[k]*(1-A))/A)));
+const over = (s, bg, A) => s.map((v, k) => bg[k]*(1-A) + v*A);
+const css = c => `rgb(${c.map(Math.round).join(",")})`;
+function darkStroke(c) { const a = toLab(over(solve(c, [255,255,255], .52), DARK_BG, .52)), b = toLab(over(solve(c, DARK_BG, .85), DARK_BG, .85));
+  return css(solve(fromLab(a.map((v, k) => (v + b[k]) / 2)), DARK_BG, .7)); }
+let theme = {}, logoCol = {}, pal = {};
+// 残りのボールごとの色味：ボールを1つ失うごとに、色の時間帯を8時間先へ進める（3個＝今の時刻、2個＝8時間後、1個＝16時間後、終了＝24時間後＝今に戻る）
+// 一瞬で変えず、hOff を hTarget へ数秒かけて近づけるので、途中の時間帯の色を通ってじわりと変わる
+let hOff = 0, hTarget = 0;
+function readTheme() {
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  theme = { bg: v("--bg"), ink: v("--ink"), line: v("--line"), muted: v("--muted"), accent: v("--accent"), dark: cs.colorScheme === "dark" || v("--bg") === "#1f2329" };
+  const d = new Date(), [g, b] = palette(d.getHours() + d.getMinutes() / 60 + hOff);   // hOff：残りのボールの数で時間帯をずらす
+  logoCol = theme.dark ? { g: darkStroke(g), b: darkStroke(b) } : { g: css(g), b: css(b) };
+  // ロゴ以外の色：ロゴと同じ時間帯の色から作る
+  //   line＝青側、accent＝緑と青の重なり（乗算）、ink＝重なりの色を文字が読める濃さにしたもの
+  const bg = theme.dark ? DARK_BG : [255, 255, 255];
+  const G = theme.dark ? over(solve(g, bg, 1), bg, .78) : g, B = theme.dark ? over(solve(b, bg, 1), bg, .78) : b;
+  const GB = theme.dark ? fromLab(toLab(g).map((v, k) => (v + toLab(b)[k]) / 2)) : g.map((v, k) => v * b[k] / 255);
+  const tone = (c, L) => { const q = toLab(c); return fromLab([L, q[1], q[2]]); };
+  pal = { g: css(G), b: css(B), gb: css(GB), ink: css(tone(GB, theme.dark ? .88 : .38)), sub: css(tone(GB, theme.dark ? .7 : .55)) };
+  const R = document.documentElement.style;
+  R.setProperty("--c-ink", pal.ink); R.setProperty("--c-sub", pal.sub); R.setProperty("--c-line", pal.b); R.setProperty("--c-accent", css(tone(GB, theme.dark ? .8 : .5)));
+}
+readTheme(); setInterval(readTheme, 1000);
+
+/* ============ ゲームの状態 ============ */
+const ball = { p: [930, 1740], v: [0, 0], live: false };
+let score = 0, balls = 3, state = "title", charge = 0, charging = false, still = 0, anchor = [0, 0];
+let best = 0; try { best = +localStorage.getItem("snu-pinball-best") || 0; } catch (e) {}
+const pops = [];   // 得点の表示
+const $ = id => document.getElementById(id);
+const hud = () => { $("score").textContent = score; $("balls").textContent = balls; $("best").textContent = best; };
+const addScore = (n, at, label) => { score += n; pops.push({ x: at[0], y: at[1], t: 0, s: label || `+${n}` }); hud(); };
+const inLane = () => ball.p[0] > LANE_X && ball.p[1] > 1500;
+let gateClosed = false;   // 発射したボールが場に出たら、レーンの上の入口を閉じる（次のボールまで）
+const GATE = [LANE_X, 540, 958, 486];
+function newBall() { ball.p = [930, 1740]; ball.v = [0, 0]; ball.live = true; gateClosed = false; }
+function startGame() { score = 0; balls = 3; state = "play"; newBall(); hud(); if (hOff >= 12) hOff -= 24; hTarget = 0; }
+
+/* ============ 当たり判定 ============ */
+// 円（ボール）と、太さのある線分の当たり。va/vb は線分の両端の速度（動く物体用）
+function hitCapsule(a, b, r, e, va, vb, fr = 0) {   // fr：接線方向の減速（0＝つるつる）
+  const abx = b[0] - a[0], aby = b[1] - a[1], L2 = abx*abx + aby*aby || 1;
+  let t = ((ball.p[0] - a[0]) * abx + (ball.p[1] - a[1]) * aby) / L2; t = Math.max(0, Math.min(1, t));
+  const cx = a[0] + abx*t, cy = a[1] + aby*t, dx = ball.p[0] - cx, dy = ball.p[1] - cy, d = Math.hypot(dx, dy), R = BALL_R + r;
+  if (d >= R || d === 0) return null;
+  const nx = dx / d, ny = dy / d; ball.p[0] = cx + nx * R; ball.p[1] = cy + ny * R;
+  const vs = va ? [va[0] + (vb[0] - va[0]) * t, va[1] + (vb[1] - va[1]) * t] : [0, 0];
+  const rx = ball.v[0] - vs[0], ry = ball.v[1] - vs[1], vn = rx*nx + ry*ny;
+  if (vn >= 0) return { n: [nx, ny], J: 0, c: [cx, cy] };          // 触れているだけ（乗っている）
+  if (vn > -140) e = 0;                                            // ゆっくり触れたときは跳ねずに転がる
+  const J = -(1 + e) * vn, tx = rx - vn*nx, ty = ry - vn*ny;
+  ball.v[0] = vs[0] + rx + J*nx - tx*fr; ball.v[1] = vs[1] + ry + J*ny - ty*fr;
+  return { n: [nx, ny], J, c: [cx, cy] };
+}
+
+function step(dt) {
+  // フリッパー
+  for (const f of flippers) {
+    const target = f.key ? f.up : f.rest, sp = f.key ? 26 : 14, prev = f.a;
+    f.a += Math.sign(target - f.a) * Math.min(Math.abs(target - f.a), sp * dt); f.w = (f.a - prev) / dt;
+  }
+  // ロゴの各パーツ：ばねで元の向き（360°の倍数）へ戻る振り子
+  for (const id in part) {
+    const P = part[id], [hz] = DOF[id], k = (2*Math.PI*hz) ** 2, wrap = P.th - 2*Math.PI*Math.round(P.th / (2*Math.PI));
+    P.om += (-k * wrap - 2 * ZETA * Math.sqrt(k) * P.om) * dt; P.th += P.om * dt; P.cool -= dt;
+    const r = Math.round(P.th / (2*Math.PI));
+    if (r !== P.revs) { if (state === "play") addScore(500, P.piv || [CX, 500], "Spin +500"); P.revs = r; }
+  }
+  // 主役が元の向きで静かなときだけ、固定する円を入れ替えてよい
+  updateTransforms();
+  if (!ball.live) return;
+  // 発射の溜め
+  if (charging && inLane()) charge = Math.min(1, charge + dt / .9);
+  // ボール
+  ball.v[1] += G * dt; ball.p[0] += ball.v[0] * dt; ball.p[1] += ball.v[1] * dt;
+  const sp = Math.hypot(ball.v[0], ball.v[1]); if (sp > 4200) { ball.v[0] *= 4200 / sp; ball.v[1] *= 4200 / sp; }
+  for (const w of walls) hitCapsule([w[0], w[1]], [w[2], w[3]], w[4], w[5]);
+  if (!gateClosed && ball.p[0] < LANE_X - 30 && ball.p[1] < 900) gateClosed = true;
+  if (gateClosed) hitCapsule([GATE[0], GATE[1]], [GATE[2], GATE[3]], 6, .4);
+  for (const [x, y, r] of bumpers) {
+    const h = hitCapsule([x, y], [x, y], r, .4);
+    if (h && h.J > 0) { ball.v[0] += h.n[0] * 900; ball.v[1] += h.n[1] * 900; if (state === "play") addScore(10, [x, y - r - 10]); }
+  }
+  for (const f of flippers) {
+    const d = [f.side < 0 ? Math.cos(f.a) : -Math.cos(f.a), Math.sin(f.a)];      // 左：右下向き、右：左下向き
+    const tip = [f.p[0] + d[0] * f.len, f.p[1] + d[1] * f.len];
+    const vtip = [(f.side < 0 ? -1 : 1) * Math.sin(f.a) * f.len * f.w, Math.cos(f.a) * f.len * f.w];   // 先端の速さ
+    hitCapsule(f.p, tip, 15, .25, [0, 0], vtip);
+  }
+  // ロゴ
+  for (const id in part) {
+    const P = part[id], M = P.M, Mp = P.Mprev, pts = P.pts;
+    let prevW = null, prevV = null, loaded = false;
+    for (let i = 0; i < pts.length; i++) {
+      const w = ap(M, pts[i]), wp = ap(Mp, pts[i]), v = [(w[0] - wp[0]) / dt, (w[1] - wp[1]) / dt];
+      if (prevW && Math.abs(ball.p[0] - w[0]) < 60 && Math.abs(ball.p[1] - w[1]) < 60) {
+        const h = hitCapsule(prevW, w, HALF_W, .55, prevV, v, .01);
+        if (h) {
+          // ボールが上に乗っているときは、その重さでパーツが傾く（uの中に入っても、傾いて転がり出る）
+          // 乗っている時間が長いほど重さが効いていき、やがて傾いてこぼれる
+          if (!loaded && h.n[1] < -.2 && P.dump <= 0) { loaded = true; P.om += (h.c[0] - P.piv[0]) * G * WEIGHT * (1 + 6 * Math.min(P.load, 1.5)) * dt / (INERTIA * DOF[id][1]); }
+          // 当たった勢いでパーツを回す（固定している円のまわり）
+          const piv = P.piv, rx = h.c[0] - piv[0], ry = h.c[1] - piv[1], Fx = -h.J * h.n[0], Fy = -h.J * h.n[1];
+          P.om += (rx * Fy - ry * Fx) / (INERTIA * DOF[id][1]);
+          if (state === "play" && P.cool <= 0 && h.J > 250) { addScore(50, h.c); P.cool = .15; }
+        }
+      }
+      prevW = w; prevV = v;
+    }
+    // 乗っている時間：少し離れても0.3秒以内にまた触れていれば続けて数える
+    if (loaded) P.gap = 0; else P.gap += dt;
+    P.load = P.gap < .3 ? P.load + dt : 0;
+    P.dump -= dt;
+    // それでも1.2秒以上乗ったまま（uの中に嵌ったときなど）なら、重さで大きく傾いて、ボールが自分の重さで転がり落ちる
+    if (P.load > 1.2) {
+      // こぼれる向きは毎回ランダム（右回り＝口が右を向く、左回り＝口が左を向く）。ボールはその向きへ転がり出る
+      const dir = Math.random() < .5 ? -1 : 1;
+      P.om += dir * 8; P.load = 0; P.dump = 1.4;
+      ball.v = [dir * (220 + Math.random() * 260), -(380 + Math.random() * 260)];
+    }
+  }
+  // 主役（nの山・uの曲線）は、元の向きで止まっているときに、当たった側と反対の円を固定し直す
+  for (const [g, main, L, R] of [["n", "n-top", "NL", "NR"], ["u", "u-bottom", "UL", "UR"]]) {
+    const P = part[main], wrap = P.th - 2*Math.PI*Math.round(P.th / (2*Math.PI));
+    if (Math.abs(wrap) < .03 && Math.abs(P.om) < .3) {
+      const cx = ap(mul(LW, T(XOFF[g], 0)), [(PIV[L][0] + PIV[R][0]) / 2, 112])[0];
+      const want = ball.p[0] < cx ? "R" : "L";
+      if (want !== side[g] && Math.abs(ball.p[1] - LOGO_CY) < 140 && Math.abs(ball.p[0] - cx) < 200) { side[g] = want; P.th = 2*Math.PI*Math.round(P.th / (2*Math.PI)); }
+    }
+  }
+  // 止まってしまったボールを少し押す
+  if (!inLane() && Math.hypot(ball.p[0] - anchor[0], ball.p[1] - anchor[1]) < 40) { still += dt; if (still > 3) { ball.v = [(Math.random() - .5) * 500, -350]; still = 0; } }
+  else { still = 0; anchor = [ball.p[0], ball.p[1]]; }
+  // 落ちた
+  if (ball.p[1] > BH + 40) {
+    ball.live = false; balls--; hud(); hTarget = (3 - balls) * 8;
+    if (balls > 0) setTimeout(newBall, 700);
+    else { state = "over"; if (score > best) { best = score; try { localStorage.setItem("snu-pinball-best", best); } catch (e) {} hud(); } }
+  }
+}
+function launch() { if (ball.live && inLane() && Math.hypot(ball.v[0], ball.v[1]) < 60) ball.v = [0, -(1700 + 1500 * charge)]; charge = 0; charging = false; }
+
+/* ============ 描画 ============ */
+const cv = $("cv"), ctx = cv.getContext("2d"), FONT = '"Noto Sans", system-ui, sans-serif';
+let K = 1, DPR = 1;
+function resize() {
+  const st = $("stage").getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1);
+  K = Math.min(st.width / BW, st.height / BH);
+  cv.style.width = BW * K + "px"; cv.style.height = BH * K + "px"; cv.width = Math.round(BW * K * DPR); cv.height = Math.round(BH * K * DPR);
+}
+addEventListener("resize", resize); resize();
+function draw() {
+  const S = K * DPR; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, BW, BH);
+  // 壁
+  ctx.strokeStyle = pal.b; ctx.lineCap = "round"; ctx.lineWidth = 13;
+  ctx.beginPath(); for (const w of walls) { ctx.moveTo(w[0], w[1]); ctx.lineTo(w[2], w[3]); } ctx.stroke();
+  if (gateClosed) { ctx.strokeStyle = pal.gb; ctx.beginPath(); ctx.moveTo(GATE[0], GATE[1]); ctx.lineTo(GATE[2], GATE[3]); ctx.stroke(); }
+  // 発射の溜め
+  if (ball.live && inLane()) { ctx.fillStyle = pal.b; ctx.fillRect(915, 1770, 30, 22); ctx.fillStyle = pal.gb; ctx.fillRect(915, 1770 - 220 * charge, 30, 220 * charge); }
+  // バンパー
+  for (const [x, y, r] of bumpers) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = theme.bg; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = pal.g; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r * .38, 0, 7); ctx.fillStyle = pal.gb; ctx.fill(); }
+  // ロゴ
+  ctx.save(); ctx.globalCompositeOperation = theme.dark ? "source-over" : "multiply"; ctx.globalAlpha = theme.dark ? .7 : 1;
+  ctx.lineWidth = 64.03; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const id in part) { const M = part[id].M; ctx.setTransform(S*M[0], S*M[1], S*M[2], S*M[3], S*M[4], S*M[5]); ctx.strokeStyle = logoCol[PATHS[id][0]]; ctx.stroke(part[id].path); }
+  ctx.restore(); ctx.setTransform(S, 0, 0, S, 0, 0);
+  // フリッパー
+  ctx.strokeStyle = pal.gb; ctx.lineCap = "round";
+  for (const f of flippers) { const d = [f.side < 0 ? Math.cos(f.a) : -Math.cos(f.a), Math.sin(f.a)];
+    ctx.lineWidth = 30; ctx.beginPath(); ctx.moveTo(f.p[0], f.p[1]); ctx.lineTo(f.p[0] + d[0] * f.len, f.p[1] + d[1] * f.len); ctx.stroke(); }
+  // ボール
+  if (ball.live) { ctx.beginPath(); ctx.arc(ball.p[0], ball.p[1], BALL_R, 0, 7); ctx.fillStyle = pal.ink; ctx.fill();
+    ctx.beginPath(); ctx.arc(ball.p[0] - 5, ball.p[1] - 5, 5, 0, 7); ctx.fillStyle = theme.bg; ctx.globalAlpha = .6; ctx.fill(); ctx.globalAlpha = 1; }
+  // 得点の表示
+  ctx.textAlign = "center"; ctx.font = "700 30px " + FONT;
+  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; ctx.globalAlpha = Math.max(0, 1 - p.t / .9); ctx.fillStyle = pal.ink; ctx.fillText(p.s, p.x, p.y - p.t * 60); if (p.t > .9) pops.splice(i, 1); }
+  ctx.globalAlpha = 1;
+  // タイトル・ゲームオーバー
+  if (state !== "play") {
+    ctx.fillStyle = theme.bg; ctx.globalAlpha = .85; ctx.fillRect(CX - 380, 760, 760, 300); ctx.globalAlpha = 1;
+    ctx.strokeStyle = pal.b; ctx.lineWidth = 4; ctx.strokeRect(CX - 380, 760, 760, 300);
+    ctx.fillStyle = pal.ink; ctx.font = "700 54px " + FONT;
+    ctx.fillText(state === "over" ? `Score ${score}` : "snu PINBALL", CX, 870);
+    ctx.font = "400 32px " + FONT; ctx.fillStyle = pal.sub;
+    ctx.fillText(state === "over" ? "Tap or press Space to play again" : "Tap or press Space to start", CX, 950);
+    ctx.fillText("Hit the logo to make it swing and spin", CX, 1005);
+  }
+}
+
+/* ============ ループ ============ */
+let last = performance.now();
+function loop(now) {
+  let dt = Math.min(.05, (now - last) / 1000); last = now;
+  const n = Math.ceil(dt / (1 / 240)); for (let i = 0; i < n; i++) step(dt / n);
+  for (const p of pops) p.t += dt;
+  if (Math.abs(hTarget - hOff) > .002) { hOff += (hTarget - hOff) * (1 - Math.exp(-dt / 1.4)); readTheme(); }   // 約4秒でじわりと色が移る
+  draw(); requestAnimationFrame(loop);
+}
+updateTransforms(); hud(); requestAnimationFrame(loop);
+
+/* ============ 操作 ============ */
+// フリッパーは「キーボード」「タッチ」「マウス」それぞれの押下状態から毎回決め直す（どれかが離し損ねても固まらない）
+const held = { key: { L: false, R: false }, touch: { L: false, R: false }, mouse: { L: false, R: false } };
+function applyFlippers() {
+  flippers[0].key = state === "play" && (held.key.L || held.touch.L || held.mouse.L);
+  flippers[1].key = state === "play" && (held.key.R || held.touch.R || held.mouse.R);
+}
+const releaseAll = () => { for (const k in held) held[k].L = held[k].R = false; applyFlippers(); };
+const canLaunch = () => state === "play" && ball.live && inLane() && Math.hypot(ball.v[0], ball.v[1]) < 60;
+const sideOf = x => x < innerWidth / 2 ? "L" : "R";
+
+// キーボード
+const KEY_L = ["ArrowLeft", "KeyZ", "ShiftLeft"], KEY_R = ["ArrowRight", "Slash", "KeyM", "ShiftRight"], KEY_S = ["Space", "ArrowDown", "Enter"];
+addEventListener("keydown", e => {
+  if (KEY_L.includes(e.code) || KEY_R.includes(e.code) || KEY_S.includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  if (state !== "play" && (KEY_L.includes(e.code) || KEY_R.includes(e.code) || KEY_S.includes(e.code))) { startGame(); return; }
+  if (KEY_L.includes(e.code)) held.key.L = true;
+  if (KEY_R.includes(e.code)) held.key.R = true;
+  if (KEY_S.includes(e.code) && canLaunch()) { charging = true; charge = 0; }
+  applyFlippers();
+});
+addEventListener("keyup", e => {
+  if (KEY_L.includes(e.code)) held.key.L = false;
+  if (KEY_R.includes(e.code)) held.key.R = false;
+  if (KEY_S.includes(e.code) && charging) launch();
+  applyFlippers();
+});
+
+// タッチ：今触れている指の位置から左右を決める。ボールがレーンにあるときに置いた指は、発射の長押しに使う
+let chargeTouch = null;
+function syncTouches(e) {
+  held.touch.L = held.touch.R = false;
+  for (const t of e.touches) if (t.identifier !== chargeTouch) held.touch[sideOf(t.clientX)] = true;
+  applyFlippers();
+}
+addEventListener("touchstart", e => {
+  if (e.target.closest("a")) return;   // トップへ戻るリンクは通常のタップとして扱う
+  e.preventDefault();
+  if (state !== "play") { startGame(); return; }
+  for (const t of e.changedTouches) if (chargeTouch === null && canLaunch()) { chargeTouch = t.identifier; charging = true; charge = 0; }
+  syncTouches(e);
+}, { passive: false });
+addEventListener("touchmove", e => { e.preventDefault(); syncTouches(e); }, { passive: false });
+const touchEnd = e => {
+  for (const t of e.changedTouches) if (t.identifier === chargeTouch) { chargeTouch = null; launch(); }
+  syncTouches(e);
+};
+addEventListener("touchend", touchEnd); addEventListener("touchcancel", touchEnd);
+
+// マウス
+addEventListener("mousedown", e => {
+  if (e.button !== 0 || e.target.closest("a")) return; e.preventDefault();
+  if (state !== "play") { startGame(); return; }
+  if (canLaunch()) { charging = true; charge = 0; held.mouse.P = true; return; }
+  held.mouse[sideOf(e.clientX)] = true; applyFlippers();
+});
+addEventListener("mouseup", () => { if (held.mouse.P) { held.mouse.P = false; launch(); } held.mouse.L = held.mouse.R = false; applyFlippers(); });
+
+addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("blur", releaseAll);
+document.addEventListener("visibilitychange", () => { last = performance.now(); releaseAll(); });
+</script>
+
+</body>
+</html>

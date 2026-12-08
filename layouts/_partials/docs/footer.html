@@ -40,6 +40,8 @@
   <a href="{{ "/about-us/" | relLangURL }}" class="footer-link">about</a>
   <a href="{{ "/contact/" | relLangURL }}" class="footer-link">contact</a>
   <a href="{{ "/privacy-policy/" | relLangURL }}" class="footer-link">{{ if eq .Language.Lang "en" }}privacy policy{{ else }}プライバシーポリシー{{ end }}</a>
+  {{- /* ピンボール：Hugo を通さない独立ページ（static/pinball/）なので言語に関係なく /pinball/ へ */}}
+  <a href="/pinball/" class="footer-link">pinball</a>
 </div>
 
 {{- /* A10: 年は公開（ビルド）のたびに自動で更新 */}}

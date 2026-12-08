@@ -14,12 +14,21 @@
 -}}
 {{- with site.Params.description }}{{ $org = merge $org (dict "description" .) }}{{ end -}}
 {{- with site.Params.organization -}}
-  {{- with .legalName }}{{ $org = merge $org (dict "legalName" .) }}{{ end -}}
+  {{- with .legalname }}{{ $org = merge $org (dict "legalName" .) }}{{ end -}}
   {{- with .email }}{{ $org = merge $org (dict "email" .) }}{{ end -}}
-  {{- with .foundingDate }}{{ $org = merge $org (dict "foundingDate" (string .)) }}{{ end -}}
-  {{- with .areaServed }}{{ $org = merge $org (dict "areaServed" .) }}{{ end -}}
-  {{- with .sameAs }}{{ $org = merge $org (dict "sameAs" .) }}{{ end -}}
-  {{- with .address }}{{ $org = merge $org (dict "address" (merge (dict "@type" "PostalAddress") .)) }}{{ end -}}
+  {{- with .foundingdate }}{{ $org = merge $org (dict "foundingDate" (string .)) }}{{ end -}}
+  {{- with .areaserved }}{{ $org = merge $org (dict "areaServed" .) }}{{ end -}}
+  {{- with .sameas }}{{ $org = merge $org (dict "sameAs" .) }}{{ end -}}
+  {{- with .address -}}
+    {{- /* Hugo は設定のキーを小文字にするので、schema.org の正しい綴りで作り直す */ -}}
+    {{- $a := dict "@type" "PostalAddress" -}}
+    {{- with .addresslocality }}{{ $a = merge $a (dict "addressLocality" .) }}{{ end -}}
+    {{- with .addressregion }}{{ $a = merge $a (dict "addressRegion" .) }}{{ end -}}
+    {{- with .addresscountry }}{{ $a = merge $a (dict "addressCountry" .) }}{{ end -}}
+    {{- with .streetaddress }}{{ $a = merge $a (dict "streetAddress" .) }}{{ end -}}
+    {{- with .postalcode }}{{ $a = merge $a (dict "postalCode" .) }}{{ end -}}
+    {{- $org = merge $org (dict "address" $a) -}}
+  {{- end -}}
 {{- end -}}
 {{- $graph := slice $org -}}
 
