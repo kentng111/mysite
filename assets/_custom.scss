@@ -88,7 +88,7 @@ a:hover {
   --logo-h: calc(var(--logo-w) * 225 / 945);
   --logo-top: 36px;   // ロゴの上端の位置。文字が回転して上へ振れても画面上部で見切れにくいよう、少し下げている
   --header-h: calc(var(--logo-top) + var(--logo-h) + 6px); /* ロゴの上＋ロゴ＋下余白。ページ名があるページは下に1行足す（下の :root:has） */
-  --logo-left: calc(max(0px, (100% - 1280px) / 2) + 32px + var(--logo-w) * .0095); /* 静止ロゴの左端（logo-motion.css の .logo-wrap と同じ） */
+  --logo-left: calc(max(0px, (100% - 1280px) / 2) + 32px + var(--logo-w) * .0085); /* 静止ロゴの左端（logo-motion.css の .logo-wrap と同じ） */
   --page-title-color: inherit; 
 }
 
